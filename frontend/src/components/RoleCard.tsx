@@ -13,7 +13,7 @@ export function RoleCard({ title, description, to, icon: Icon, gradient }: RoleC
   return (
     <Link
       to={to}
-      className={`group relative flex h-56 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br ${gradient} p-5 text-white shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-300`}
+      className={`group relative flex h-56 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br ${gradient} p-5 text-white shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300`}
     >
       <Icon
         size={150}
@@ -38,4 +38,5 @@ export function RoleCard({ title, description, to, icon: Icon, gradient }: RoleC
     </Link>
   );
 }
+
 

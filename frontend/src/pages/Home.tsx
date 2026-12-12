@@ -10,11 +10,11 @@ function getGreeting() {
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-orange-50/60">
-      <header className="border-b border-orange-100 bg-white/70 backdrop-blur">
+    <div className="min-h-screen bg-brand-50/60">
+      <header className="border-b border-brand-100 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
               <GraduationCap size={20} />
             </div>
             <div className="leading-tight">
@@ -30,7 +30,7 @@ export default function Home() {
 
       <section className="px-4 py-12 text-center sm:py-16">
         <h1 className="text-3xl font-extrabold sm:text-5xl">
-          Nenasala <span className="text-orange-600">Learning Portal</span>
+          Nenasala <span className="text-brand-600">Learning Portal</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-sm text-slate-600 sm:text-base">
           Everything you need - lessons, notes, announcements and your monthly
@@ -40,7 +40,7 @@ export default function Home() {
 
       <main className="mx-auto max-w-5xl px-4 pb-16">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-600 text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
             <GraduationCap size={20} />
           </div>
           <div>
@@ -55,7 +55,7 @@ export default function Home() {
             description="Watch lessons and download notes"
             to="/login?role=student"
             icon={UserRound}
-            gradient="from-orange-500 to-amber-700"
+            gradient="from-brand-500 to-brand-700"
           />
           <RoleCard
             title="Teacher Login"
@@ -74,10 +74,11 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="border-t border-orange-100 py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-brand-100 py-6 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} Nenasala LMS
       </footer>
     </div>
   );
 }
+
 

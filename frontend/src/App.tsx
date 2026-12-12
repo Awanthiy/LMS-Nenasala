@@ -4,6 +4,8 @@ import { roleHome } from "./api/auth.api";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import ComingSoon from "./pages/ComingSoon";
+import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
@@ -20,7 +22,22 @@ export default function App() {
       <Route path="/" element={<HomeGate />} />
       <Route path="/login" element={<Login />} />
 
-      <Route path="/admin" element={<ProtectedRoute role="ADMIN"><AdminDashboard /></ProtectedRoute>} />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="students" element={<ComingSoon title="Students" />} />
+        <Route path="teachers" element={<ComingSoon title="Teachers" />} />
+        <Route path="courses" element={<ComingSoon title="Courses" />} />
+        <Route path="payments" element={<ComingSoon title="Payments" />} />
+        <Route path="announcements" element={<ComingSoon title="Announcements" />} />
+      </Route>
+
       <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherDashboard /></ProtectedRoute>} />
       <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentDashboard /></ProtectedRoute>} />
 

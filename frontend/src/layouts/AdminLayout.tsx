@@ -41,6 +41,7 @@ const allItems = [...mainItems, ...systemItems];
 
 function getPageTitle(pathname: string) {
   if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
+  if (/^\/admin\/students\/[^/]+/.test(pathname)) return "Student details";
   const match = allItems.find((n) => n.to !== "/admin" && pathname.startsWith(n.to));
   return match?.label ?? "Admin";
 }
@@ -85,71 +86,51 @@ export default function AdminLayout() {
         end={end}
         onClick={() => setOpen(false)}
         className={({ isActive }) =>
-          `relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+          `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
             isActive
-              ? "bg-white text-brand-700 shadow-sm"
-              : "text-white hover:bg-white/20"
+              ? "bg-brand-50 font-semibold text-brand-700"
+              : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           }`
         }
       >
-        {({ isActive }) => (
-          <>
-            {isActive && (
-              <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-600" />
-            )}
-            <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} />
-            {label}
-          </>
-        )}
+        <Icon size={18} strokeWidth={1.75} />
+        {label}
       </NavLink>
     );
   }
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-brand-500 to-brand-600 text-white">
-      <div className="flex h-[68px] items-center gap-3 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/25">
-          <GraduationCap size={20} />
-        </div>
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-900">
+      <div className="flex h-[68px] items-center gap-3 border-b border-slate-200 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white"><GraduationCap size={20} strokeWidth={1.75} /></div>
         <div className="leading-tight">
           <p className="text-[15px] font-semibold">Nenasala</p>
-          <p className="text-[11px] text-white/85">Learning Portal</p>
+          <p className="text-xs text-slate-500">Learning Portal</p>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4 pt-3">
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/80">
-            Menu
-          </p>
-          <div className="space-y-0.5">{mainItems.map(renderLink)}</div>
-        </div>
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/80">
-            System
-          </p>
-          <div className="space-y-0.5">{systemItems.map(renderLink)}</div>
-        </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <div className="space-y-1">{mainItems.map(renderLink)}</div>
+        <div className="my-4 border-t border-slate-200" />
+        <div className="space-y-1">{systemItems.map(renderLink)}</div>
       </nav>
 
-      <div className="border-t border-white/25 p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-white/20 p-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25 text-sm font-semibold">
-            {initial}
-          </div>
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-medium">{user?.name}</p>
-            <p className="text-xs text-white/85">Administrator</p>
-          </div>
-          <button
-            onClick={logout}
-            className="rounded-lg p-2 text-white transition hover:bg-white/20"
-            aria-label="Logout"
-            title="Logout"
-          >
-            <LogOut size={17} />
-          </button>
+      <div className="flex items-center gap-3 border-t border-slate-200 px-4 py-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+          {initial}
         </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-sm font-medium">{user?.name}</p>
+          <p className="text-xs text-slate-500">Administrator</p>
+        </div>
+        <button
+          onClick={logout}
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+          aria-label="Logout"
+          title="Logout"
+        >
+          <LogOut size={18} strokeWidth={1.75} />
+        </button>
       </div>
     </div>
   );
@@ -190,9 +171,7 @@ export default function AdminLayout() {
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
 
-            <div className="min-w-0 leading-tight">
-              <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
-            </div>
+            <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
 
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <div className="hidden w-72 xl:block">{searchBox}</div>
@@ -206,9 +185,10 @@ export default function AdminLayout() {
               </button>
 
               <button
-                className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                onClick={() => navigate("/admin/notifications")}
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 aria-label="Notifications"
-                title="Notifications" onClick={() => navigate("/admin/notifications")}
+                title="Notifications"
               >
                 <Bell size={19} />
               </button>
@@ -280,7 +260,5 @@ export default function AdminLayout() {
     </div>
   );
 }
-
-
 
 

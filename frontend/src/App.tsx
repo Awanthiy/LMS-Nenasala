@@ -10,6 +10,7 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSettings from "./pages/admin/Settings";
 import AdminNotifications from "./pages/admin/Notifications";
 import AdminStudents from "./pages/admin/Students";
+import AdminStudentDetail from "./pages/admin/StudentDetail";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
 
@@ -35,6 +36,7 @@ export default function App() {
       >
         <Route index element={<AdminDashboard />} />
         <Route path="students" element={<AdminStudents />} />
+        <Route path="students/:id" element={<AdminStudentDetail />} />
         <Route path="teachers" element={<ComingSoon title="Teachers" />} />
         <Route path="courses" element={<ComingSoon title="Courses" />} />
         <Route path="payments" element={<ComingSoon title="Payments" />} />
@@ -49,5 +51,6 @@ export default function App() {
     </Routes>
   );
 }
+
 
 

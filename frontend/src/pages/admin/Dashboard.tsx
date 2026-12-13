@@ -13,9 +13,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { StatCard } from "../../components/StatCard";
-import { LineChart } from "../../components/LineChart";
 import { DonutChart } from "../../components/DonutChart";
 
 // Sample data only. Real data will come from the API later.
@@ -24,17 +24,37 @@ const BASE_PAID = 105;
 const BASE_UNPAID = TOTAL_STUDENTS - BASE_PAID;
 const MONTHLY_FEE = 5000;
 
-const trendData: Record<number, number[]> = {
-  7: [12000, 25000, 18000, 32000, 22000, 40000, 28000],
-  14: [8000, 15000, 22000, 5000, 18000, 30000, 12000, 12000, 25000, 18000, 32000, 22000, 40000, 28000],
+const initialUnpaid = [
+  { name: "Kavindu Perera", regNo: "NNS-2027-0012", course: "Science" },
+  { name: "Nethmi Silva", regNo: "NNS-2027-0019", course: "Science" },
+  { name: "Sahan Fernando", regNo: "NNS-2027-0024", course: "Tamil" },
+  { name: "Dilini Jayasinghe", regNo: "NNS-2027-0031", course: "Tamil" },
+  { name: "Ravindu Kumara", regNo: "NNS-2027-0047", course: "English" },
+];
+
+type Tone = "brand" | "green" | "sky" | "violet";
+
+interface Activity {
+  id: number;
+  icon: LucideIcon;
+  tone: Tone;
+  text: string;
+  time: string;
+}
+
+const toneClass: Record<Tone, string> = {
+  brand: "bg-brand-50 text-brand-700",
+  green: "bg-green-50 text-green-700",
+  sky: "bg-sky-50 text-sky-700",
+  violet: "bg-violet-50 text-violet-700",
 };
 
-const initialUnpaid = [
-  { name: "Kavindu Perera", regNo: "NNS-2027-0012", course: "Web Development" },
-  { name: "Nethmi Silva", regNo: "NNS-2027-0019", course: "Web Development" },
-  { name: "Sahan Fernando", regNo: "NNS-2027-0024", course: "Graphic Design" },
-  { name: "Dilini Jayasinghe", regNo: "NNS-2027-0031", course: "Graphic Design" },
-  { name: "Ravindu Kumara", regNo: "NNS-2027-0047", course: "English" },
+const initialActivity: Activity[] = [
+  { id: 1, icon: Wallet, tone: "green", text: "Payment recorded for Nethmi Silva", time: "2 hours ago" },
+  { id: 2, icon: UserPlus, tone: "brand", text: "New student added: Hansini Rathnayake", time: "Yesterday" },
+  { id: 3, icon: Bell, tone: "sky", text: "Notification sent to all students", time: "Yesterday" },
+  { id: 4, icon: BookOpen, tone: "violet", text: "Lesson uploaded: Photosynthesis (Science)", time: "2 days ago" },
+  { id: 5, icon: UserRound, tone: "sky", text: "Teacher account created: Teacher One", time: "3 days ago" },
 ];
 
 const quickActions = [
@@ -46,14 +66,6 @@ const quickActions = [
 
 function money(value: number) {
   return `LKR ${value.toLocaleString("en-US")}`;
-}
-
-function lastDays(n: number) {
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (n - 1 - i));
-    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
-  });
 }
 
 function UnpaidBadge() {
@@ -77,7 +89,7 @@ function MarkPaidButton({ onClick }: { onClick: () => void }) {
 export default function AdminDashboard() {
   const [unpaidList, setUnpaidList] = useState(initialUnpaid);
   const [markedPaid, setMarkedPaid] = useState(0);
-  const [range, setRange] = useState(7);
+  const [activity, setActivity] = useState<Activity[]>(initialActivity);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -91,14 +103,22 @@ export default function AdminDashboard() {
   const month = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
 
   function markPaid(regNo: string) {
+    const student = unpaidList.find((s) => s.regNo === regNo);
     setUnpaidList((list) => list.filter((s) => s.regNo !== regNo));
     setMarkedPaid((n) => n + 1);
+    if (student) {
+      setActivity((list) => [
+        { id: Date.now(), icon: Wallet, tone: "green", text: `Payment recorded for ${student.name}`, time: "Just now" },
+        ...list,
+      ]);
+    }
   }
 
   function refresh() {
     setRefreshing(true);
     setUnpaidList(initialUnpaid);
     setMarkedPaid(0);
+    setActivity(initialActivity);
     setNotice("");
     setTimeout(() => setRefreshing(false), 600);
   }
@@ -176,73 +196,9 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <h2 className="font-semibold">Payment Trend</h2>
-              <p className="text-xs text-slate-500">Daily fees collected (LKR)</p>
-            </div>
-            <select
-              value={range}
-              onChange={(e) => setRange(Number(e.target.value))}
-              aria-label="Time range"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-brand-400"
-            >
-              <option value={7}>Last 7 days</option>
-              <option value={14}>Last 14 days</option>
-            </select>
-          </div>
-
-          <LineChart
-            labels={lastDays(range)}
-            values={trendData[range]}
-            formatTick={(n) => (n >= 1000 ? `${n / 1000}k` : String(n))}
-            ariaLabel={`Fees collected per day, last ${range} days`}
-          />
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <h2 className="font-semibold">Payment Status</h2>
-          <p className="mb-3 text-xs text-slate-500">This month&apos;s fee overview</p>
-
-          <DonutChart
-            segments={[
-              { label: "Paid", value: paidStudents, strokeClass: "stroke-green-600" },
-              { label: "Unpaid", value: unpaidStudents, strokeClass: "stroke-red-500" },
-            ]}
-            centerValue={TOTAL_STUDENTS}
-            centerLabel="Students"
-          />
-
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-green-600" />
-              <span className="text-slate-600">Paid</span>
-              <span className="ml-auto font-semibold">{paidPercent}%</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-              <span className="text-slate-600">Unpaid</span>
-              <span className="ml-auto font-semibold">{unpaidPercent}%</span>
-            </li>
-          </ul>
-
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-            <div>
-              <p className="text-xs text-slate-500">Collected</p>
-              <p className="text-sm font-semibold text-green-700">{money(collected)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Outstanding</p>
-              <p className="text-sm font-semibold text-red-700">{money(outstanding)}</p>
-            </div>
-          </div>
-        </section>
-      </div>
-
+      {/* Row 2: unpaid students + payment status */}
       <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-start">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
+        <section className="order-2 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-1 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Unpaid students</h2>
             <Link to="/admin/payments" className="text-sm font-medium text-brand-700 hover:underline">
@@ -305,6 +261,62 @@ export default function AdminDashboard() {
           <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
             Showing {unpaidList.length} of {unpaidStudents} unpaid students
           </p>
+        </section>
+
+        <section className="order-1 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-2">
+          <h2 className="font-semibold">Payment status</h2>
+          <p className="mb-3 text-xs text-slate-500">This month&apos;s fee overview</p>
+
+          <DonutChart
+            segments={[
+              { label: "Paid", value: paidStudents, strokeClass: "stroke-green-600" },
+              { label: "Unpaid", value: unpaidStudents, strokeClass: "stroke-red-500" },
+            ]}
+            centerValue={TOTAL_STUDENTS}
+            centerLabel="Students"
+          />
+
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-green-600" />
+              <span className="text-slate-600">Paid</span>
+              <span className="ml-auto font-semibold">{paidPercent}%</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="text-slate-600">Unpaid</span>
+              <span className="ml-auto font-semibold">{unpaidPercent}%</span>
+            </li>
+          </ul>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+            <div>
+              <p className="text-xs text-slate-500">Collected</p>
+              <p className="text-sm font-semibold text-green-700">{money(collected)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Outstanding</p>
+              <p className="text-sm font-semibold text-red-700">{money(outstanding)}</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Row 3: recent activity + quick actions */}
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-start">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
+          <h2 className="mb-3 font-semibold">Recent activity</h2>
+          <ul className="divide-y divide-slate-100">
+            {activity.slice(0, 6).map(({ id, icon: Icon, tone, text, time }) => (
+              <li key={id} className="flex items-center gap-3 py-3">
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneClass[tone]}`}>
+                  <Icon size={17} />
+                </div>
+                <p className="min-w-0 flex-1 text-sm text-slate-700">{text}</p>
+                <span className="shrink-0 text-xs text-slate-400">{time}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">

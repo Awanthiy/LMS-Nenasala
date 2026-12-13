@@ -29,7 +29,7 @@ const audienceInfo: Record<Audience, { label: string; icon: LucideIcon; badge: s
 
 const audienceOrder: Audience[] = ["ALL", "STUDENTS", "TEACHERS", "COURSE"];
 
-const courses = ["Web Development", "Graphic Design", "English", "Mathematics"];
+const courses = ["Science", "Mathematics", "Tamil", "English"];
 
 const MAX_LENGTH = 500;
 
@@ -45,9 +45,9 @@ const initialMessages: SentMessage[] = [
   {
     id: 2,
     title: "New lesson uploaded",
-    message: "The HTML Forms lesson is now available. Please watch it before the next class.",
+    message: "The Photosynthesis lesson is now available. Please watch it before the next class.",
     audience: "COURSE",
-    course: "Web Development",
+    course: "Science",
     sentAt: "08 Dec, 16:40",
   },
   {
@@ -249,4 +249,5 @@ export default function AdminNotifications() {
     </div>
   );
 }
+
 

@@ -7,6 +7,9 @@ import Login from "./pages/Login";
 import ComingSoon from "./pages/ComingSoon";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
+import AdminSettings from "./pages/admin/Settings";
+import AdminNotifications from "./pages/admin/Notifications";
+import AdminStudents from "./pages/admin/Students";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
 
@@ -31,11 +34,12 @@ export default function App() {
         }
       >
         <Route index element={<AdminDashboard />} />
-        <Route path="students" element={<ComingSoon title="Students" />} />
+        <Route path="students" element={<AdminStudents />} />
         <Route path="teachers" element={<ComingSoon title="Teachers" />} />
         <Route path="courses" element={<ComingSoon title="Courses" />} />
         <Route path="payments" element={<ComingSoon title="Payments" />} />
-        <Route path="announcements" element={<ComingSoon title="Announcements" />} />
+        <Route path="notifications" element={<AdminNotifications />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherDashboard /></ProtectedRoute>} />
@@ -45,3 +49,5 @@ export default function App() {
     </Routes>
   );
 }
+
+

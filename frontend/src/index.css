@@ -16,3 +16,7 @@ body {
   --color-brand-800: #9e460c;
   --color-brand-900: #7f3b0e;
 }
+
+html {
+  font-size: 14px;
+}

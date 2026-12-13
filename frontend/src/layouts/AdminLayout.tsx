@@ -42,6 +42,7 @@ const allItems = [...mainItems, ...systemItems];
 function getPageTitle(pathname: string) {
   if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
   if (/^\/admin\/students\/[^/]+/.test(pathname)) return "Student details";
+  if (/^\/admin\/teachers\/[^/]+/.test(pathname)) return "Teacher details";
   const match = allItems.find((n) => n.to !== "/admin" && pathname.startsWith(n.to));
   return match?.label ?? "Admin";
 }
@@ -260,5 +261,6 @@ export default function AdminLayout() {
     </div>
   );
 }
+
 
 

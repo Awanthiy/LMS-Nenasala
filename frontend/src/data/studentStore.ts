@@ -77,7 +77,7 @@ export const methodLabels: Record<PayMethod, string> = {
 
 const REG_PREFIX = "NNS-2027-";
 const BATCH = "2027-A";
-const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027"];
+export const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027"];
 export const CURRENT_MONTH = MONTHS[2];
 
 // ---------- helpers ----------
@@ -322,3 +322,4 @@ export const studentStore = {
 export function useStudents() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
+

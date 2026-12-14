@@ -13,6 +13,8 @@ import AdminStudents from "./pages/admin/Students";
 import AdminStudentDetail from "./pages/admin/StudentDetail";
 import AdminTeachers from "./pages/admin/Teachers";
 import AdminTeacherDetail from "./pages/admin/TeacherDetail";
+import AdminCourses from "./pages/admin/Courses";
+import AdminCourseDetail from "./pages/admin/CourseDetail";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
 
@@ -41,7 +43,8 @@ export default function App() {
         <Route path="students/:id" element={<AdminStudentDetail />} />
         <Route path="teachers" element={<AdminTeachers />} />
         <Route path="teachers/:id" element={<AdminTeacherDetail />} />
-        <Route path="courses" element={<ComingSoon title="Courses" />} />
+        <Route path="courses" element={<AdminCourses />} />
+        <Route path="courses/:id" element={<AdminCourseDetail />} />
         <Route path="payments" element={<ComingSoon title="Payments" />} />
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="settings" element={<AdminSettings />} />
@@ -54,6 +57,8 @@ export default function App() {
     </Routes>
   );
 }
+
+
 
 
 

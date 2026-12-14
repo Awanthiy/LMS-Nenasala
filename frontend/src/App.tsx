@@ -4,7 +4,6 @@ import { roleHome } from "./api/auth.api";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
-import ComingSoon from "./pages/ComingSoon";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSettings from "./pages/admin/Settings";
@@ -15,6 +14,7 @@ import AdminTeachers from "./pages/admin/Teachers";
 import AdminTeacherDetail from "./pages/admin/TeacherDetail";
 import AdminCourses from "./pages/admin/Courses";
 import AdminCourseDetail from "./pages/admin/CourseDetail";
+import AdminPayments from "./pages/admin/Payments";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
 
@@ -45,7 +45,7 @@ export default function App() {
         <Route path="teachers/:id" element={<AdminTeacherDetail />} />
         <Route path="courses" element={<AdminCourses />} />
         <Route path="courses/:id" element={<AdminCourseDetail />} />
-        <Route path="payments" element={<ComingSoon title="Payments" />} />
+        <Route path="payments" element={<AdminPayments />} />
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
@@ -57,6 +57,7 @@ export default function App() {
     </Routes>
   );
 }
+
 
 
 

@@ -58,7 +58,7 @@ export default function StudentProfile() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-2xl font-semibold text-brand-800">
@@ -162,7 +162,7 @@ export default function StudentProfile() {
 
       <button
         onClick={logout}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 lg:col-span-2"
       >
         <LogOut size={17} />
         Log out
@@ -170,3 +170,6 @@ export default function StudentProfile() {
     </div>
   );
 }
+
+
+

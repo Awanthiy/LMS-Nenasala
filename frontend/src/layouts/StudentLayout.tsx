@@ -67,9 +67,9 @@ export default function StudentLayout() {
   const unread = visibleMessages(student, messages).filter((m) => !readIds.includes(m.id)).length;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-clip bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-4xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-none items-center gap-3 px-4 sm:px-8">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">
             <GraduationCap size={20} />
           </div>
@@ -115,7 +115,7 @@ export default function StudentLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-4 pb-28 pt-5 sm:px-6 md:pb-10">
+      <main className="mx-auto w-full max-w-none px-4 pb-28 pt-5 sm:px-8 md:pb-10">
         <Outlet context={{ student }} />
       </main>
 
@@ -150,3 +150,6 @@ export default function StudentLayout() {
     </div>
   );
 }
+
+
+

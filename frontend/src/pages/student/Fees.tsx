@@ -53,7 +53,7 @@ export default function StudentFees() {
           You are not in any class yet.
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {student.enrollments.map((e) => (
             <section key={e.course} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <h2 className="mb-1 font-semibold">{e.course}</h2>
@@ -83,3 +83,6 @@ export default function StudentFees() {
     </div>
   );
 }
+
+
+

@@ -2,14 +2,27 @@
 import { MONTHS, thisMonthSummary, type PayStatus, type Student } from "./studentStore";
 import type { SentMessage } from "./notificationStore";
 
+export interface LessonVideo {
+  title: string;
+  videoId: string;
+  minutes: number;
+}
+
+export interface LessonNote {
+  title: string;
+  pages: number;
+}
+
 export interface Lesson {
   id: number;
   course: string;
   month: string;
+  number: number;
   title: string;
-  description: string;
-  videoId: string;
-  notes: string[];
+  intro: string;
+  goals: string[];
+  videos: LessonVideo[];
+  notes: LessonNote[];
 }
 
 // One sample video for every lesson. Teachers will paste real YouTube links later.
@@ -49,18 +62,33 @@ function build(): Lesson[] {
   const list: Lesson[] = [];
   let id = 1;
   courseOrder.forEach((course) => {
+    let number = 1;
     topics[course].forEach((pair, monthIndex) => {
       pair.forEach((title) => {
         list.push({
           id,
           course,
           month: MONTHS[monthIndex],
+          number,
           title,
-          description: `In this lesson we learn about ${title.toLowerCase()}. Watch the video, then read the notes before the next class.`,
-          videoId: SAMPLE_VIDEO,
-          notes: [`${title} - notes.pdf`],
+          intro: `Let's explore "${title}"! Watch the video, read the tute, and try the extra videos to learn even more.`,
+          goals: [
+            `Understand the main idea of "${title}"`,
+            "Watch the video and read the tute",
+            "Tell a friend one thing you learned",
+          ],
+          videos: [
+            { title: `${title}: main lesson`, videoId: SAMPLE_VIDEO, minutes: 12 },
+            { title: `${title}: quick recap`, videoId: SAMPLE_VIDEO, minutes: 4 },
+            { title: `${title}: try it yourself`, videoId: SAMPLE_VIDEO, minutes: 6 },
+          ],
+          notes: [
+            { title: `${title} - tute`, pages: 4 },
+            { title: `${title} - practice questions`, pages: 2 },
+          ],
         });
         id += 1;
+        number += 1;
       });
     });
   });

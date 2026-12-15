@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { CheckCheck } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { useStudentContext } from "../../hooks/useStudentContext";
 import { fmtDateTime } from "../../data/studentStore";
 import { useNotifications } from "../../data/notificationStore";
@@ -54,42 +54,49 @@ export default function StudentMessages() {
           No messages yet.
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((m) => {
             const isRead = readIds.includes(m.id);
             const open = openId === m.id;
             return (
-              <li key={m.id}>
-                <button
-                  onClick={() => toggle(m.id)}
-                  aria-expanded={open}
-                  className="flex w-full items-start gap-3 px-4 py-4 text-left hover:bg-slate-50"
-                >
+              <button
+                key={m.id}
+                onClick={() => toggle(m.id)}
+                aria-expanded={open}
+                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition hover:border-brand-300 ${
+                  isRead ? "border-slate-200 bg-white" : "border-brand-200 bg-brand-50/50"
+                }`}
+              >
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <Bell size={18} />
+                  {!isRead && (
+                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-red-600 ring-2 ring-white" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className={`text-sm ${isRead ? "font-medium" : "font-semibold"}`}>{m.title}</span>
+                    {m.audience === "COURSE" && m.course && (
+                      <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">
+                        {m.course}
+                      </span>
+                    )}
+                  </span>
                   <span
-                    className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${isRead ? "bg-transparent" : "bg-red-600"}`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className={`text-sm ${isRead ? "font-medium" : "font-semibold"}`}>{m.title}</p>
-                      {m.audience === "COURSE" && m.course && (
-                        <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">
-                          {m.course}
-                        </span>
-                      )}
-                    </div>
-                    <p className={`mt-1 whitespace-pre-line text-sm text-slate-600 ${open ? "" : "line-clamp-2"}`}>
-                      {m.message}
-                    </p>
-                    <p className="mt-1.5 text-xs text-slate-400">
-                      Nenasala office &middot; {fmtDateTime(m.sentAt)}
-                    </p>
-                  </div>
-                </button>
-              </li>
+                    className={`mt-1 block whitespace-pre-line text-sm text-slate-600 ${open ? "" : "line-clamp-3"}`}
+                  >
+                    {m.message}
+                  </span>
+                  <span className="mt-2 block text-xs text-slate-400">
+                    Nenasala office &middot; {fmtDateTime(m.sentAt)}
+                  </span>
+                </span>
+              </button>
             );
           })}
-        </ul>
+        </div>
       )}
     </div>
   );
 }
+

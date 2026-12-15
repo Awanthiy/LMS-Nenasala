@@ -18,7 +18,7 @@ export default function StudentClasses() {
           You are not in any class yet. Please contact the Nenasala office.
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {student.enrollments.map((e) => (
             <ClassCard key={e.course} student={student} course={e.course} done={done} showMonths />
           ))}
@@ -27,3 +27,6 @@ export default function StudentClasses() {
     </div>
   );
 }
+
+
+

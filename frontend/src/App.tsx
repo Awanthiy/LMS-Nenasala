@@ -17,6 +17,13 @@ import AdminCourseDetail from "./pages/admin/CourseDetail";
 import AdminPayments from "./pages/admin/Payments";
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
+import StudentLayout from "./layouts/StudentLayout";
+import StudentClasses from "./pages/student/Classes";
+import StudentClassDetail from "./pages/student/ClassDetail";
+import StudentLesson from "./pages/student/Lesson";
+import StudentMessages from "./pages/student/Messages";
+import StudentFees from "./pages/student/Fees";
+import StudentProfile from "./pages/student/Profile";
 
 function HomeGate() {
   const { user } = useAuth();
@@ -51,12 +58,21 @@ export default function App() {
       </Route>
 
       <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherDashboard /></ProtectedRoute>} />
-      <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentDashboard /></ProtectedRoute>} />
+      <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentLayout /></ProtectedRoute>}>
+        <Route index element={<StudentDashboard />} />
+        <Route path="classes" element={<StudentClasses />} />
+        <Route path="classes/:course" element={<StudentClassDetail />} />
+        <Route path="lessons/:id" element={<StudentLesson />} />
+        <Route path="messages" element={<StudentMessages />} />
+        <Route path="fees" element={<StudentFees />} />
+        <Route path="profile" element={<StudentProfile />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
+
 
 
 

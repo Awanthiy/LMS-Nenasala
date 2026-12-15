@@ -323,3 +323,7 @@ export function useStudents() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+
+export function getStudents() {
+  return state;
+}

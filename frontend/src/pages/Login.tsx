@@ -176,9 +176,11 @@ export default function Login() {
           <p>admin / admin123</p>
           <p>teacher / teacher123</p>
           <p>student / student123</p>
+          <p>NNS-2027-0002 / student123 (any student ID)</p>
         </div>
       </div>
     </div>
   );
 }
+
 

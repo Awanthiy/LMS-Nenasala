@@ -1,5 +1,5 @@
 ﻿import { Link } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, PlayCircle, Wallet } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, PlayCircle } from "lucide-react";
 import { ClassCard } from "../../components/ClassCard";
 import { MessagesPanel } from "../../components/MessagesPanel";
 import { useStudentContext } from "../../hooks/useStudentContext";
@@ -53,28 +53,28 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-6 sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-5 sm:p-7">
         <HeroArt />
-        <div className="relative max-w-xl">
-          <span className="inline-block rounded-full bg-white px-3 py-1 font-mono text-xs font-semibold text-brand-700 shadow-sm">
-            {student.regNo}
-          </span>
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
+        <div className="relative max-w-2xl">
+          <h1 className="text-2xl font-bold sm:text-3xl">
             {greeting()}, {firstName}
           </h1>
 
           {summary.total === 0 ? (
-            <p className="mt-2 text-sm text-slate-600">You are not in any subject yet.</p>
+            <p className="mt-1.5 text-sm text-slate-600">You are not in any subject yet.</p>
           ) : summary.unpaid > 0 ? (
-            <p className="mt-2 flex items-start gap-2 text-sm text-amber-900">
+            <p className="mt-1.5 flex items-start gap-2 text-sm text-amber-900">
               <AlertCircle size={18} className="mt-0.5 shrink-0" />
               <span>
                 {summary.unpaid} of your {summary.total} {summary.total === 1 ? "subject is" : "subjects are"} not paid
-                for {CURRENT_MONTH}. Please pay at the Nenasala office to keep your lessons open.
+                for {CURRENT_MONTH} ({money(dueNow)}). Please pay at the Nenasala office.{" "}
+                <Link to="/student/profile" className="font-semibold underline">
+                  View fees
+                </Link>
               </span>
             </p>
           ) : (
-            <p className="mt-2 flex items-center gap-2 text-sm text-green-800">
+            <p className="mt-1.5 flex items-center gap-2 text-sm text-green-800">
               <CheckCircle2 size={18} className="shrink-0" />
               All your subjects are open for {CURRENT_MONTH}.
             </p>
@@ -83,9 +83,9 @@ export default function StudentDashboard() {
           {next ? (
             <Link
               to={`/student/lessons/${next.id}`}
-              className="mt-5 inline-flex max-w-full items-center gap-3 rounded-2xl bg-brand-600 px-5 py-3 text-white shadow-sm transition hover:bg-brand-700"
+              className="mt-4 inline-flex max-w-full items-center gap-3 rounded-2xl bg-brand-600 px-5 py-3 text-white shadow-sm transition hover:bg-brand-700"
             >
-              <PlayCircle size={24} className="shrink-0" />
+              <PlayCircle size={22} className="shrink-0" />
               <span className="min-w-0 text-left leading-tight">
                 <span className="block text-xs text-white/80">Continue learning</span>
                 <span className="block truncate text-sm font-semibold">
@@ -95,67 +95,34 @@ export default function StudentDashboard() {
               <ArrowRight size={18} className="shrink-0" />
             </Link>
           ) : (
-            summary.total > 0 && <p className="mt-5 text-sm font-medium text-slate-700">You are all caught up.</p>
+            summary.total > 0 && <p className="mt-4 text-sm font-medium text-slate-700">You are all caught up.</p>
           )}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-8">
-        <MessagesPanel student={student} />
-
-        <div className="min-w-0 space-y-6 sm:space-y-8">
-          <section>
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold">My subjects</h2>
-                <p className="text-sm text-slate-500">Tap a subject to see its lessons.</p>
-              </div>
-              <Link to="/student/classes" className="text-sm font-medium text-brand-700 hover:underline">
-                See all
-              </Link>
-            </div>
-
-            {student.enrollments.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-                You are not in any subject yet. Please contact the Nenasala office.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {student.enrollments.map((e) => (
-                  <ClassCard key={e.course} student={student} course={e.course} done={done} showMonths={false} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="flex flex-wrap items-center gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <Wallet size={20} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold">Fees for {CURRENT_MONTH}</h2>
-              {summary.total === 0 ? (
-                <p className="text-sm text-slate-600">No subjects yet.</p>
-              ) : dueNow > 0 ? (
-                <p className="text-sm text-slate-600">
-                  <span className="font-bold text-amber-800">{money(dueNow)}</span> to pay at the Nenasala office
-                </p>
-              ) : (
-                <p className="flex items-center gap-1.5 text-sm font-medium text-green-700">
-                  <CheckCircle2 size={16} />
-                  All paid
-                </p>
-              )}
-            </div>
-            <Link
-              to="/student/profile"
-              className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-            >
-              View my fees
-              <ArrowRight size={14} />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
+        <section className="min-w-0">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-bold">My subjects</h2>
+            <Link to="/student/classes" className="text-sm font-medium text-brand-700 hover:underline">
+              See all
             </Link>
-          </section>
-        </div>
+          </div>
+
+          {student.enrollments.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">
+              You are not in any subject yet. Please contact the Nenasala office.
+            </p>
+          ) : (
+            <div className="grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
+              {student.enrollments.map((e) => (
+                <ClassCard key={e.course} student={student} course={e.course} done={done} showMonths={false} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <MessagesPanel student={student} />
       </div>
     </div>
   );

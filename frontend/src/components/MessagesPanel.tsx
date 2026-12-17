@@ -56,12 +56,12 @@ function MessageRow({
   );
 }
 
-export function MessagesPanel({ student }: { student: Student }) {
+export function MessagesPanel({ student, page = false }: { student: Student; page?: boolean }) {
   const messages = useNotifications();
   const portal = usePortal();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [openId, setOpenId] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(page);
   const [showAll, setShowAll] = useState(false);
 
   const readIds = portal.read[student.id] ?? [];
@@ -104,9 +104,9 @@ export function MessagesPanel({ student }: { student: Student }) {
   ];
 
   return (
-    <section className="min-w-0 lg:sticky lg:top-24 lg:border-l lg:border-slate-200 lg:pl-8">
+    <section className={page ? "min-w-0" : "min-w-0 lg:sticky lg:top-24 lg:border-l lg:border-slate-200 lg:pl-8"}>
       <button
-        onClick={() => setExpanded((e) => !e)}
+        onClick={() => !page && setExpanded((e) => !e)}
         aria-expanded={expanded}
         className="flex w-full items-center justify-between gap-3 border-y border-slate-200 py-3 text-left lg:pointer-events-none lg:border-0 lg:pt-0"
       >
@@ -118,7 +118,7 @@ export function MessagesPanel({ student }: { student: Student }) {
             </span>
           )}
         </span>
-        <ChevronDown size={18} className={`text-slate-400 transition lg:hidden ${expanded ? "rotate-180" : ""}`} />
+        <ChevronDown size={18} className={`text-slate-400 transition lg:hidden ${page ? "hidden" : ""} ${expanded ? "rotate-180" : ""}`} />
       </button>
 
       <div className={`${expanded ? "block" : "hidden"} pt-2 lg:block`}>

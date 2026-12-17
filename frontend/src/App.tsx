@@ -22,6 +22,7 @@ import StudentClasses from "./pages/student/Classes";
 import StudentClassDetail from "./pages/student/ClassDetail";
 import StudentLesson from "./pages/student/Lesson";
 import StudentProfile from "./pages/student/Profile";
+import StudentMessages from "./pages/student/Messages";
 
 function HomeGate() {
   const { user } = useAuth();
@@ -61,7 +62,7 @@ export default function App() {
         <Route path="classes" element={<StudentClasses />} />
         <Route path="classes/:course" element={<StudentClassDetail />} />
         <Route path="lessons/:id" element={<StudentLesson />} />
-        <Route path="messages" element={<Navigate to="/student" replace />} />
+        <Route path="messages" element={<StudentMessages />} />
         <Route path="fees" element={<Navigate to="/student/profile" replace />} />
         <Route path="profile" element={<StudentProfile />} />
       </Route>

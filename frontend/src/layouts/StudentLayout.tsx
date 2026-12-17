@@ -3,6 +3,7 @@ import {
   Home,
   BookOpen,
   UserRound,
+  Bell,
   LogOut,
   GraduationCap,
   type LucideIcon,
@@ -23,6 +24,7 @@ interface Item {
 const items: Item[] = [
   { to: "/student", label: "Home", icon: Home, end: true },
   { to: "/student/classes", label: "Subjects", icon: BookOpen },
+  { to: "/student/messages", label: "Messages", icon: Bell },
   { to: "/student/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -81,7 +83,7 @@ export default function StudentLayout() {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  `relative ${label === "Messages" ? "hidden" : "flex"} items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
                     isActive ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"
                   }`
                 }
@@ -119,7 +121,7 @@ export default function StudentLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Main"
       >
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-4">
           {items.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
@@ -133,8 +135,8 @@ export default function StudentLayout() {
               >
                 <span className="relative">
                   <Icon size={22} />
-                  {label === "Home" && unread > 0 && (
-                    <span className="absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
+                  {label === "Messages" && unread > 0 && (
+                    <span className="absolute -right-2.5 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-white">{unread}</span>
                   )}
                 </span>
                 {label}

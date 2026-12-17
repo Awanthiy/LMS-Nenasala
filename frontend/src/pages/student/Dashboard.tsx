@@ -122,7 +122,7 @@ export default function StudentDashboard() {
           )}
         </section>
 
-        <MessagesPanel student={student} />
+        <div className="hidden md:contents"><MessagesPanel student={student} /></div>
       </div>
     </div>
   );

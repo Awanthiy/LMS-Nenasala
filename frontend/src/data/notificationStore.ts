@@ -1,6 +1,7 @@
 ﻿import { useSyncExternalStore } from "react";
 
 export type Audience = "ALL" | "STUDENTS" | "TEACHERS" | "COURSE" | "UNPAID";
+export type Sender = "OFFICE" | "TEACHER";
 
 export interface SentMessage {
   id: number;
@@ -10,6 +11,8 @@ export interface SentMessage {
   course?: string;
   recipients: number;
   sentAt: string;
+  sender: Sender;
+  senderName: string;
 }
 
 export interface MessageInput {
@@ -18,6 +21,15 @@ export interface MessageInput {
   audience: Audience;
   course?: string;
   recipients: number;
+  sender?: Sender;
+  senderName?: string;
+}
+
+export function senderLabel(m: SentMessage) {
+  if (m.sender === "TEACHER") {
+    return m.course ? `${m.senderName}, ${m.course} teacher` : `${m.senderName}, teacher`;
+  }
+  return m.senderName;
 }
 
 function hoursAgo(h: number) {
@@ -31,12 +43,25 @@ function clone<T>(value: T): T {
 // Sample data only. Real messages will come from the API later.
 const initial: SentMessage[] = [
   {
+    id: 5,
+    title: "Photosynthesis quiz on Friday",
+    message: "Please watch the Photosynthesis lesson and read the tute before Friday. Bring a pencil and a ruler.",
+    audience: "COURSE",
+    course: "Science",
+    recipients: 5,
+    sentAt: hoursAgo(3),
+    sender: "TEACHER",
+    senderName: "Nuwan Perera",
+  },
+  {
     id: 1,
     title: "Monthly fee reminder",
     message: "Your monthly fee has not been recorded yet. Please pay at the Nenasala office to keep your classes open.",
     audience: "UNPAID",
     recipients: 4,
     sentAt: hoursAgo(5),
+    sender: "OFFICE",
+    senderName: "Nenasala office",
   },
   {
     id: 2,
@@ -45,6 +70,19 @@ const initial: SentMessage[] = [
     audience: "ALL",
     recipients: 12,
     sentAt: hoursAgo(26),
+    sender: "OFFICE",
+    senderName: "Nenasala office",
+  },
+  {
+    id: 6,
+    title: "Bring your reading book",
+    message: "Everyone please bring the Tamil reading book to the next class. We will read a short story together.",
+    audience: "COURSE",
+    course: "Tamil",
+    recipients: 4,
+    sentAt: hoursAgo(30),
+    sender: "TEACHER",
+    senderName: "Kamala Rajan",
   },
   {
     id: 3,
@@ -54,6 +92,8 @@ const initial: SentMessage[] = [
     course: "Science",
     recipients: 5,
     sentAt: hoursAgo(50),
+    sender: "TEACHER",
+    senderName: "Nuwan Perera",
   },
   {
     id: 4,
@@ -62,6 +102,8 @@ const initial: SentMessage[] = [
     audience: "TEACHERS",
     recipients: 3,
     sentAt: hoursAgo(120),
+    sender: "OFFICE",
+    senderName: "Nenasala office",
   },
 ];
 
@@ -98,6 +140,8 @@ export const notificationStore = {
       course: input.course,
       recipients: input.recipients,
       sentAt: new Date().toISOString(),
+      sender: input.sender ?? "OFFICE",
+      senderName: input.senderName ?? "Nenasala office",
     };
     commit([msg, ...state]);
     return msg;

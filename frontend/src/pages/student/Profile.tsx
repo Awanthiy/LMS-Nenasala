@@ -1,11 +1,27 @@
 ﻿import { useState, type ChangeEvent, type FormEvent } from "react";
-import { CheckCircle2, Loader2, LogOut } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, Loader2, LogOut } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { useStudentContext } from "../../hooks/useStudentContext";
 import { changePasswordRequest } from "../../api/auth.api";
 import { validatePassword } from "../../utils/password";
-import { fmtDate } from "../../data/studentStore";
+import { fmtDate, methodLabels, money, type MonthPayment } from "../../data/studentStore";
 import { inputClass } from "../../components/StudentParts";
+
+function Pill({ status }: { status: MonthPayment["status"] }) {
+  if (status === "PAID") {
+    return <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">Paid</span>;
+  }
+  if (status === "UNPAID") {
+    return <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">Unpaid</span>;
+  }
+  return <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Not due</span>;
+}
+
+function detail(p: MonthPayment) {
+  if (p.status !== "PAID") return "";
+  const method = p.method ? methodLabels[p.method] : "";
+  return [fmtDate(p.date), method].filter(Boolean).join(" \u00B7 ");
+}
 
 export default function StudentProfile() {
   const { user, logout } = useAuth();
@@ -17,6 +33,11 @@ export default function StudentProfile() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const owed = student.enrollments
+    .flatMap((e) => e.payments)
+    .filter((p) => p.status === "UNPAID")
+    .reduce((sum, p) => sum + p.amount, 0);
 
   function change(setter: (v: string) => void) {
     return (e: ChangeEvent<HTMLInputElement>) => {
@@ -59,7 +80,7 @@ export default function StudentProfile() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-start-1 lg:row-start-1">
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-2xl font-semibold text-brand-800">
             {student.name.charAt(0)}
@@ -78,7 +99,7 @@ export default function StudentProfile() {
             </div>
           ))}
           <div className="flex items-start justify-between gap-3 py-2.5">
-            <dt className="text-slate-500">Classes</dt>
+            <dt className="text-slate-500">Subjects</dt>
             <dd className="flex flex-wrap justify-end gap-1.5">
               {student.enrollments.length === 0 ? (
                 <span className="font-medium">None</span>
@@ -94,7 +115,60 @@ export default function StudentProfile() {
         </dl>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <h2 className="font-semibold">Fees</h2>
+        <p className="mb-4 text-sm text-slate-500">Fees are paid at the Nenasala office.</p>
+
+        {owed > 0 ? (
+          <div className="flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-4 text-amber-900">
+            <AlertCircle size={20} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-semibold">You have {money(owed)} to pay</p>
+              <p className="text-sm">Your lessons open as soon as the office records the payment.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 rounded-2xl bg-green-50 px-4 py-4 text-green-800">
+            <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
+            <p className="font-semibold">All your fees are paid. Thank you!</p>
+          </div>
+        )}
+
+        {student.enrollments.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
+            You are not in any subject yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {student.enrollments.map((e) => (
+              <div key={e.course} className="rounded-2xl border border-slate-200 p-4">
+                <h3 className="mb-1 text-sm font-semibold">{e.course}</h3>
+                <ul className="divide-y divide-slate-100">
+                  {e.payments.map((p) => (
+                    <li key={p.month} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">{p.month}</p>
+                        <p className="text-xs text-slate-500">
+                          {money(p.amount)}
+                          {detail(p) ? ` \u00B7 ${detail(p)}` : ""}
+                        </p>
+                      </div>
+                      <Pill status={p.status} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="mt-4 flex items-start gap-2 rounded-xl bg-slate-100 px-4 py-3 text-xs text-slate-600">
+          <Info size={15} className="mt-0.5 shrink-0" />
+          If a payment looks wrong, please talk to the Nenasala office and show your receipt.
+        </p>
+      </section>
+
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-start-1 lg:row-start-2">
         <h2 className="mb-1 font-semibold">Change password</h2>
         <p className="mb-4 text-sm text-slate-500">If you forget your password, ask the Nenasala office.</p>
 
@@ -162,7 +236,7 @@ export default function StudentProfile() {
 
       <button
         onClick={logout}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 lg:col-span-2"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 lg:col-span-2 lg:row-start-3"
       >
         <LogOut size={17} />
         Log out
@@ -170,6 +244,3 @@ export default function StudentProfile() {
     </div>
   );
 }
-
-
-

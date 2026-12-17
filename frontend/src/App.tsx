@@ -21,8 +21,6 @@ import StudentLayout from "./layouts/StudentLayout";
 import StudentClasses from "./pages/student/Classes";
 import StudentClassDetail from "./pages/student/ClassDetail";
 import StudentLesson from "./pages/student/Lesson";
-import StudentMessages from "./pages/student/Messages";
-import StudentFees from "./pages/student/Fees";
 import StudentProfile from "./pages/student/Profile";
 
 function HomeGate() {
@@ -63,8 +61,8 @@ export default function App() {
         <Route path="classes" element={<StudentClasses />} />
         <Route path="classes/:course" element={<StudentClassDetail />} />
         <Route path="lessons/:id" element={<StudentLesson />} />
-        <Route path="messages" element={<StudentMessages />} />
-        <Route path="fees" element={<StudentFees />} />
+        <Route path="messages" element={<Navigate to="/student" replace />} />
+        <Route path="fees" element={<Navigate to="/student/profile" replace />} />
         <Route path="profile" element={<StudentProfile />} />
       </Route>
 
@@ -72,6 +70,8 @@ export default function App() {
     </Routes>
   );
 }
+
+
 
 
 

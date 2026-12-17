@@ -79,10 +79,10 @@ export default function StudentClassDetail() {
           to="/student/classes"
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700"
         >
-          <ArrowLeft size={16} /> Back to classes
+          <ArrowLeft size={16} /> Back to subjects
         </Link>
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
-          You are not in this class.
+          You are not in this subject.
         </p>
       </div>
     );
@@ -106,7 +106,7 @@ export default function StudentClassDetail() {
         to="/student/classes"
         className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700"
       >
-        <ArrowLeft size={16} /> Back to classes
+        <ArrowLeft size={16} /> Back to subjects
       </Link>
 
       <SubjectBanner course={course} />
@@ -224,4 +224,5 @@ export default function StudentClassDetail() {
     </div>
   );
 }
+
 

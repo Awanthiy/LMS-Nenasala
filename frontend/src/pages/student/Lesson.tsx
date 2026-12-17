@@ -280,7 +280,7 @@ export default function StudentLesson() {
   if (!lesson || !enrolled) {
     return (
       <div className="space-y-4">
-        <Back to="/student/classes" label="Back to classes" />
+        <Back to="/student/classes" label="Back to subjects" />
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
           We could not find this lesson.
         </p>
@@ -311,5 +311,6 @@ export default function StudentLesson() {
 
   return <LessonContent key={lesson.id} lesson={lesson} classLink={classLink} />;
 }
+
 
 

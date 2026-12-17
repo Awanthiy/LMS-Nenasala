@@ -2,8 +2,6 @@
 import {
   Home,
   BookOpen,
-  Bell,
-  Wallet,
   UserRound,
   LogOut,
   GraduationCap,
@@ -24,9 +22,7 @@ interface Item {
 
 const items: Item[] = [
   { to: "/student", label: "Home", icon: Home, end: true },
-  { to: "/student/classes", label: "Classes", icon: BookOpen },
-  { to: "/student/messages", label: "Messages", icon: Bell },
-  { to: "/student/fees", label: "Fees", icon: Wallet },
+  { to: "/student/classes", label: "Subjects", icon: BookOpen },
   { to: "/student/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -92,7 +88,7 @@ export default function StudentLayout() {
               >
                 <Icon size={17} />
                 {label}
-                {label === "Messages" && unread > 0 && (
+                {label === "Home" && unread > 0 && (
                   <span className="ml-0.5 rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white">
                     {unread}
                   </span>
@@ -123,7 +119,7 @@ export default function StudentLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Main"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-3">
           {items.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
@@ -137,7 +133,7 @@ export default function StudentLayout() {
               >
                 <span className="relative">
                   <Icon size={22} />
-                  {label === "Messages" && unread > 0 && (
+                  {label === "Home" && unread > 0 && (
                     <span className="absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
                   )}
                 </span>
@@ -150,6 +146,8 @@ export default function StudentLayout() {
     </div>
   );
 }
+
+
 
 
 

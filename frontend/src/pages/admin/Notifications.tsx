@@ -18,7 +18,7 @@ import { Stat, SelectBox } from "../../components/ListParts";
 import { inputClass } from "../../components/StudentParts";
 import { CURRENT_MONTH, courseNames, fmtDateTime, thisMonthSummary, useStudents } from "../../data/studentStore";
 import { useTeachers } from "../../data/teacherStore";
-import { notificationStore, useNotifications, type Audience } from "../../data/notificationStore";
+import { notificationStore, senderLabel, useNotifications, type Audience } from "../../data/notificationStore";
 
 const MAX_LENGTH = 500;
 
@@ -391,7 +391,7 @@ export default function AdminNotifications() {
                         </button>
                       )}
                       <p className="mt-2 text-xs text-slate-400">
-                        {fmtDateTime(m.sentAt)} &middot; Sent to {people(m.recipients)}
+                        {senderLabel(m)} &middot; {fmtDateTime(m.sentAt)} &middot; Sent to {people(m.recipients)}
                       </p>
                     </div>
                     <button
@@ -437,3 +437,4 @@ export default function AdminNotifications() {
     </div>
   );
 }
+

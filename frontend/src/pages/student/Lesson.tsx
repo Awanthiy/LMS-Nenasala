@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { AssignmentCard } from "../../components/AssignmentCard";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -236,6 +237,8 @@ function LessonContent({ lesson, classLink }: { lesson: Lesson; classLink: strin
               </Link>
             )}
           </div>
+
+          <AssignmentCard title={lesson.title} />
 
           <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-bold">{lesson.month}</h2>

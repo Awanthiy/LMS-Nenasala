@@ -79,10 +79,10 @@ export default function StudentProfile() {
   ];
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
       <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-start-1 lg:row-start-1">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-2xl font-semibold text-brand-800">
+        <div className="-mx-5 -mt-5 flex items-center gap-4 rounded-t-2xl bg-gradient-to-br from-brand-100 to-amber-50 p-5">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-semibold text-brand-800">
             {student.name.charAt(0)}
           </div>
           <div className="min-w-0">
@@ -169,8 +169,8 @@ export default function StudentProfile() {
       </section>
 
       <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-start-1 lg:row-start-2">
-        <h2 className="mb-1 font-semibold">Change password</h2>
-        <p className="mb-4 text-sm text-slate-500">If you forget your password, ask the Nenasala office.</p>
+        <details><summary className="cursor-pointer font-semibold">Change password</summary>
+        <p className="mb-4 mt-2 text-sm text-slate-500">If you forget your password, ask the Nenasala office.</p>
 
         <form onSubmit={submit} className="space-y-4" noValidate>
           {error && (
@@ -231,12 +231,12 @@ export default function StudentProfile() {
             {busy && <Loader2 size={16} className="animate-spin" />}
             Change password
           </button>
-        </form>
+        </form></details>
       </section>
 
       <button
         onClick={logout}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 lg:col-span-2 lg:row-start-3"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:hidden"
       >
         <LogOut size={17} />
         Log out

@@ -2,7 +2,6 @@
 import { useAuth } from "./hooks/useAuth";
 import { roleHome } from "./api/auth.api";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
-import Home from "./pages/Home";
 import Login from "./pages/Login";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -32,7 +31,7 @@ import StudentMessages from "./pages/student/Messages";
 function HomeGate() {
   const { user } = useAuth();
   if (user) return <Navigate to={roleHome[user.role]} replace />;
-  return <Home />;
+  return <Navigate to="/login" replace />;
 }
 
 export default function App() {

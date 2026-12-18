@@ -1,6 +1,6 @@
 ﻿import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { GraduationCap, Eye, EyeOff, Loader2, HelpCircle } from "lucide-react";
+import { GraduationCap, Eye, EyeOff, Loader2, HelpCircle, Check } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { roleHome } from "../api/auth.api";
 
@@ -143,9 +143,9 @@ export default function Login() {
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="h-4 w-4 accent-brand-600"
+                  className="peer sr-only"
                 />
-                Remember username
+                <span className="flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white text-transparent transition peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-200"><Check size={14} strokeWidth={3} /></span>Remember username
               </label>
 
               <button
@@ -168,15 +168,6 @@ export default function Login() {
               </p>
             </div>
           </div>
-        </div>
-
-        {/* Demo logins (temporary) */}
-        <div className="border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-          <p className="mb-1 font-semibold text-slate-600">Demo logins (temporary)</p>
-          <p>admin / admin123</p>
-          <p>teacher / teacher123</p>
-          <p>student / student123</p>
-          <p>NNS-2027-0002 / student123 (any student ID)</p>
         </div>
       </div>
     </div>

@@ -1,15 +1,17 @@
 ﻿import type { Role, User } from "../types";
 import { getStudents } from "../data/studentStore";
+import { getTeachers } from "../data/teacherStore";
 
 type MockUser = User & { password: string };
 
 const mockUsers: MockUser[] = [
   { id: 1, name: "Admin User", username: "admin", password: "admin123", role: "ADMIN" },
-  { id: 2, name: "Teacher One", username: "teacher", password: "teacher123", role: "TEACHER" },
+  { id: 2, name: "Nuwan Perera", username: "teacher", password: "teacher123", role: "TEACHER", teacherId: 1 },
   { id: 3, name: "Kavindu Perera", username: "student", password: "student123", role: "STUDENT", studentId: 1 },
 ];
 
 const DEMO_PASSWORD = "student123";
+const DEMO_TEACHER_PASSWORD = "teacher123";
 const studentPasswords: Record<number, string> = {};
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -26,6 +28,7 @@ export async function loginRequest(username: string, password: string): Promise<
       username: found.username,
       role: found.role,
       studentId: found.studentId,
+      teacherId: found.teacherId,
     };
   }
 
@@ -40,6 +43,20 @@ export async function loginRequest(username: string, password: string): Promise<
       username: student.regNo,
       role: "STUDENT",
       studentId: student.id,
+    };
+  }
+
+  const teacher = getTeachers().find((t) => t.regNo.toLowerCase() === name.toLowerCase());
+  if (teacher && password === DEMO_TEACHER_PASSWORD) {
+    if (teacher.status !== "ACTIVE") {
+      throw new Error("Your account is inactive. Please contact the Nenasala office.");
+    }
+    return {
+      id: 2000 + teacher.id,
+      name: teacher.name,
+      username: teacher.regNo,
+      role: "TEACHER",
+      teacherId: teacher.id,
     };
   }
 

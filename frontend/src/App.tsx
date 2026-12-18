@@ -16,6 +16,11 @@ import AdminCourses from "./pages/admin/Courses";
 import AdminCourseDetail from "./pages/admin/CourseDetail";
 import AdminPayments from "./pages/admin/Payments";
 import TeacherDashboard from "./pages/teacher/Dashboard";
+import TeacherLayout from "./layouts/TeacherLayout";
+import TeacherSubjects from "./pages/teacher/Subjects";
+import TeacherSubjectDetail from "./pages/teacher/SubjectDetail";
+import TeacherLessonEditor from "./pages/teacher/LessonEditor";
+import ComingSoon from "./pages/ComingSoon";
 import StudentDashboard from "./pages/student/Dashboard";
 import StudentLayout from "./layouts/StudentLayout";
 import StudentClasses from "./pages/student/Classes";
@@ -56,7 +61,16 @@ export default function App() {
         <Route path="settings" element={<AdminSettings />} />
       </Route>
 
-      <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherDashboard /></ProtectedRoute>} />
+      <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherLayout /></ProtectedRoute>}>
+        <Route index element={<TeacherDashboard />} />
+        <Route path="subjects" element={<TeacherSubjects />} />
+        <Route path="subjects/:course" element={<TeacherSubjectDetail />} />
+        <Route path="subjects/:course/lessons/new" element={<TeacherLessonEditor />} />
+        <Route path="subjects/:course/lessons/:id" element={<TeacherLessonEditor />} />
+        <Route path="assignments" element={<ComingSoon title="Assignments" />} />
+        <Route path="messages" element={<ComingSoon title="Messages" />} />
+        <Route path="profile" element={<ComingSoon title="Profile" />} />
+      </Route>
       <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentLayout /></ProtectedRoute>}>
         <Route index element={<StudentDashboard />} />
         <Route path="classes" element={<StudentClasses />} />

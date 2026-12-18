@@ -133,3 +133,7 @@ export const teacherStore = {
 export function useTeachers() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
+
+export function getTeachers() {
+  return state;
+}

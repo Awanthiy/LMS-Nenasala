@@ -1,50 +1,30 @@
-﻿import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  BookOpen,
-  ClipboardCheck,
-  Bell,
-  UserRound,
-  LogOut,
-  Menu,
-  X,
-  GraduationCap,
-  type LucideIcon,
-} from "lucide-react";
+﻿import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Home, ClipboardCheck, Users, Bell, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import { useSettings } from "../data/settingsStore";
+import logo from "../assets/logo.png";
+import { ProfileMenu } from "../components/ProfileMenu";
 import { useTeachers } from "../data/teacherStore";
+import { toMarkCount, useAssignments } from "../data/assignmentStore";
 
-interface NavItem {
+interface Item {
   to: string;
   label: string;
   icon: LucideIcon;
   end?: boolean;
 }
 
-const items: NavItem[] = [
-  { to: "/teacher", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/teacher/subjects", label: "My subjects", icon: BookOpen },
+const items: Item[] = [
+  { to: "/teacher", label: "Home", icon: Home, end: true },
   { to: "/teacher/assignments", label: "Assignments", icon: ClipboardCheck },
+  { to: "/teacher/students", label: "Students", icon: Users },
   { to: "/teacher/messages", label: "Messages", icon: Bell },
-  { to: "/teacher/profile", label: "Profile", icon: UserRound },
 ];
-
-function pageTitle(pathname: string) {
-  if (pathname === "/teacher" || pathname === "/teacher/") return "Dashboard";
-  if (pathname.startsWith("/teacher/subjects/") && pathname.includes("/lessons/")) return "Lesson editor";
-  if (pathname.startsWith("/teacher/subjects/")) return "Subject";
-  const match = items.find((n) => n.to !== "/teacher" && pathname.startsWith(n.to));
-  return match?.label ?? "Teacher";
-}
 
 export default function TeacherLayout() {
   const { user, logout } = useAuth();
   const teachers = useTeachers();
-  const settings = useSettings();
+  const assignments = useAssignments();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
 
   const teacher = teachers.find((t) => t.id === user?.teacherId);
 
@@ -72,88 +52,100 @@ export default function TeacherLayout() {
     );
   }
 
-  const sidebar = (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-[68px] items-center gap-3 border-b border-slate-200 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white">
-          <GraduationCap size={20} strokeWidth={1.75} />
-        </div>
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-[15px] font-semibold">{settings.name}</p>
-          <p className="text-xs text-slate-500">Teacher portal</p>
-        </div>
-      </div>
+  const toMark = toMarkCount(assignments, teacher.classes);
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {items.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                isActive
-                  ? "bg-brand-50 font-semibold text-brand-700"
-                  : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`
-            }
-          >
-            <Icon size={18} strokeWidth={1.75} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+  // Home stays highlighted while the teacher is inside the lesson pages.
+  function isActiveTab(item: Item, routerActive: boolean) {
+    if (item.to === "/teacher") return pathname === "/teacher" || pathname.startsWith("/teacher/subjects");
+    return routerActive;
+  }
 
-      <div className="flex items-center gap-3 border-t border-slate-200 px-4 py-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-          {teacher.name.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-sm font-medium">{teacher.name}</p>
-          <p className="text-xs text-slate-500">Teacher</p>
-        </div>
-        <button
-          onClick={logout}
-          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-          aria-label="Log out"
-          title="Log out"
-        >
-          <LogOut size={18} strokeWidth={1.75} />
-        </button>
-      </div>
-    </div>
-  );
+  function badgeFor(label: string) {
+    return label === "Assignments" ? toMark : 0;
+  }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 hidden w-72 lg:block">{sidebar}</aside>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-20 max-w-none items-center gap-3 px-4 sm:px-8">
+          <img src={logo} alt="Nenasala" className="h-12 w-auto shrink-0 object-contain" />
 
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 shadow-xl">{sidebar}</aside>
-        </div>
-      )}
+          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Main">
+            {items.map((item) => {
+              const { to, label, icon: Icon, end } = item;
+              const badge = badgeFor(label);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      isActiveTab(item, isActive) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"
+                    }`
+                  }
+                >
+                  <Icon size={17} />
+                  {label}
+                  {badge > 0 && (
+                    <span className="ml-0.5 rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white">
+                      {badge}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
 
-      <div className="lg:pl-72">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-          <div className="flex h-[68px] items-center gap-3 px-4 sm:px-8">
-            <button
-              onClick={() => setOpen((o) => !o)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-              aria-label={open ? "Close menu" : "Open menu"}
-            >
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </button>
-            <h1 className="truncate text-lg font-semibold">{pageTitle(pathname)}</h1>
+          <div className="ml-auto flex items-center">
+            <ProfileMenu
+              name={teacher.name}
+              subtitle={teacher.regNo}
+              profilePath="/teacher/profile"
+              onLogout={logout}
+            />
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="p-4 sm:p-8">
-          <Outlet context={{ teacher }} />
-        </main>
-      </div>
+      <main className="mx-auto w-full max-w-none px-4 pb-28 pt-5 sm:px-8 md:pb-10">
+        <Outlet context={{ teacher }} />
+      </main>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label="Main"
+      >
+        <ul className="grid grid-cols-4">
+          {items.map((item) => {
+            const { to, label, icon: Icon, end } = item;
+            const badge = badgeFor(label);
+            return (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${
+                      isActiveTab(item, isActive) ? "text-brand-700" : "text-slate-500"
+                    }`
+                  }
+                >
+                  <span className="relative">
+                    <Icon size={22} />
+                    {badge > 0 && (
+                      <span className="absolute -right-2.5 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-white">
+                        {badge}
+                      </span>
+                    )}
+                  </span>
+                  {label}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }

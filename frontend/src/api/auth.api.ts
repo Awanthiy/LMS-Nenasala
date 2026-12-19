@@ -12,6 +12,7 @@ const mockUsers: MockUser[] = [
 
 const DEMO_PASSWORD = "student123";
 const DEMO_TEACHER_PASSWORD = "teacher123";
+const teacherPasswords: Record<number, string> = {};
 const studentPasswords: Record<number, string> = {};
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -47,7 +48,7 @@ export async function loginRequest(username: string, password: string): Promise<
   }
 
   const teacher = getTeachers().find((t) => t.regNo.toLowerCase() === name.toLowerCase());
-  if (teacher && password === DEMO_TEACHER_PASSWORD) {
+  if (teacher && password === (teacherPasswords[teacher.id] ?? DEMO_TEACHER_PASSWORD)) {
     if (teacher.status !== "ACTIVE") {
       throw new Error("Your account is inactive. Please contact the Nenasala office.");
     }
@@ -79,6 +80,15 @@ export async function changePasswordRequest(userId: number, current: string, nex
       throw new Error("The current password is wrong.");
     }
     studentPasswords[studentId] = next;
+    return;
+  }
+
+  const teacherId = userId - 2000;
+  if (teacherId > 0 && getTeachers().some((t) => t.id === teacherId)) {
+    if ((teacherPasswords[teacherId] ?? DEMO_TEACHER_PASSWORD) !== current) {
+      throw new Error("The current password is wrong.");
+    }
+    teacherPasswords[teacherId] = next;
     return;
   }
 

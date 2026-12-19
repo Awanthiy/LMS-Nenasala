@@ -33,6 +33,7 @@ export interface Student {
   regNo: string;
   phone: string;
   batch: string;
+  grade: number;
   status: Status;
   joined: string;
   guardianName: string;
@@ -43,6 +44,7 @@ export interface Student {
 }
 
 export interface StudentInput {
+  grade?: number;
   name: string;
   phone: string;
   guardianName: string;
@@ -79,6 +81,11 @@ const REG_PREFIX = "NNS-2027-";
 const BATCH = "2027-A";
 export const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027"];
 export const CURRENT_MONTH = MONTHS[2];
+
+export const GRADES = [5, 6, 7, 8, 9, 10, 11];
+
+// Sample grades. Real grades will come from the API later.
+const GRADE_BY_ID: Record<number, number> = { 1: 8, 2: 8, 3: 9, 4: 7, 5: 10, 6: 6, 7: 9, 8: 11 };
 
 // ---------- helpers ----------
 export function money(n: number) {
@@ -176,6 +183,7 @@ function make(
     id,
     name,
     regNo: REG_PREFIX + String(id).padStart(4, "0"),
+    grade: GRADE_BY_ID[id] ?? 8,
     phone,
     batch: BATCH,
     status,
@@ -259,6 +267,7 @@ export const studentStore = {
       id: Date.now(),
       name: input.name,
       regNo: nextRegNo(),
+      grade: input.grade ?? 8,
       phone: input.phone,
       batch: BATCH,
       status: "ACTIVE",

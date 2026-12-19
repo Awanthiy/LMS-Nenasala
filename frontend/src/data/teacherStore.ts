@@ -48,10 +48,10 @@ function make(
 
 // Sample data only. Real teachers will come from the API later.
 const initial: Teacher[] = [
-  make(1, "Nuwan Perera", "0771230001", "2026-12-01", ["Science", "Mathematics"], "ACTIVE", "2027-03-12T08:10:00"),
+  make(1, "Nuwan Perera", "0771230001", "2026-12-01", ["Science"], "ACTIVE", "2027-03-12T08:10:00"),
   make(2, "Kamala Rajan", "0712340002", "2026-12-01", ["Tamil"], "ACTIVE", "2027-03-11T14:25:00"),
   make(3, "Shalini Fernando", "0759870003", "2026-12-05", ["English"], "ACTIVE", "2027-03-10T10:45:00"),
-  make(4, "Rohan Silva", "0701120004", "2026-12-05", [], "INACTIVE"),
+  make(4, "Rohan Silva", "0701120004", "2026-12-05", ["Mathematics"], "ACTIVE"),
 ];
 
 let state: Teacher[] = clone(initial);

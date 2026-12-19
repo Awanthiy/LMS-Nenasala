@@ -14,10 +14,10 @@ import {
   Bell,
   KeyRound,
   ChevronDown,
-  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import logo from "../assets/logo.png";
 
 interface NavItem {
   to: string;
@@ -103,12 +103,8 @@ export default function AdminLayout() {
 
   const sidebar = (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-900">
-      <div className="flex h-[68px] items-center gap-3 border-b border-slate-200 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white"><GraduationCap size={20} strokeWidth={1.75} /></div>
-        <div className="leading-tight">
-          <p className="text-[15px] font-semibold">Nenasala</p>
-          <p className="text-xs text-slate-500">Learning Portal</p>
-        </div>
+      <div className="flex h-[68px] items-center justify-center border-b border-slate-200 px-5">
+        <img src={logo} alt="Nenasala" className="h-11 w-auto max-w-full shrink-0 object-contain" />
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4">
@@ -117,23 +113,7 @@ export default function AdminLayout() {
         <div className="space-y-1">{systemItems.map(renderLink)}</div>
       </nav>
 
-      <div className="flex items-center gap-3 border-t border-slate-200 px-4 py-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-          {initial}
-        </div>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-sm font-medium">{user?.name}</p>
-          <p className="text-xs text-slate-500">Administrator</p>
-        </div>
-        <button
-          onClick={logout}
-          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-          aria-label="Logout"
-          title="Logout"
-        >
-          <LogOut size={18} strokeWidth={1.75} />
-        </button>
-      </div>
+      <div className="border-t border-slate-200 p-3"><button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={18} strokeWidth={1.75} />Log out</button></div>
     </div>
   );
 

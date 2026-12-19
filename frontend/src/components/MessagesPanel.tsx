@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { CheckCheck, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { fmtDateTime, type Student } from "../data/studentStore";
 import { senderLabel, useNotifications, type SentMessage } from "../data/notificationStore";
 import { portalStore, usePortal, visibleMessages } from "../data/portalStore";
@@ -112,11 +112,7 @@ export function MessagesPanel({ student, page = false }: { student: Student; pag
       >
         <span className="flex items-center gap-2">
           <span className="text-lg font-bold">Messages</span>
-          {unread.length > 0 && (
-            <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">
-              {unread.length}
-            </span>
-          )}
+          {unread.length > 0 && <span className="h-2.5 w-2.5 rounded-full bg-red-600" aria-label="Unread messages" />}
         </span>
         <ChevronDown size={18} className={`text-slate-400 transition lg:hidden ${page ? "hidden" : ""} ${expanded ? "rotate-180" : ""}`} />
       </button>
@@ -147,23 +143,6 @@ export function MessagesPanel({ student, page = false }: { student: Student; pag
             })}
           </div>
         </div>
-
-        {unread.length > 0 && (
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={() =>
-                portalStore.markRead(
-                  student.id,
-                  list.map((m) => m.id)
-                )
-              }
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline"
-            >
-              <CheckCheck size={14} />
-              Mark all as read
-            </button>
-          </div>
-        )}
 
         {groups.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">

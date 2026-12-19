@@ -66,8 +66,8 @@ export default function StudentLayout() {
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-24 max-w-none items-center gap-3 px-4 sm:px-8">
-          <img src={logo} alt={settings.name} className="h-20 w-auto shrink-0 object-contain" />
+        <div className="mx-auto flex h-20 max-w-none items-center gap-3 px-4 sm:px-8">
+          <img src={logo} alt={settings.name} className="h-12 w-auto shrink-0 object-contain" />
 
           <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Main">
             {items.map(({ to, label, icon: Icon, end }) => (

@@ -66,8 +66,7 @@ export default function StudentDashboard() {
             <p className="mt-1.5 flex items-start gap-2 text-sm text-amber-900">
               <AlertCircle size={18} className="mt-0.5 shrink-0" />
               <span>
-                {summary.unpaid} of your {summary.total} {summary.total === 1 ? "subject is" : "subjects are"} not paid
-                for {CURRENT_MONTH} ({money(dueNow)}). Please pay at the Nenasala office.{" "}
+                {summary.unpaid} of your {summary.total} {summary.total === 1 ? "subject is" : "subjects are"} not paid for {CURRENT_MONTH} ({money(dueNow)}). Please ask your parent to pay at the Nenasala office.{" "}
                 <Link to="/student/profile" className="font-semibold underline">
                   View fees
                 </Link>

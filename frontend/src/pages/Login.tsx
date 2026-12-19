@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { GraduationCap, Eye, EyeOff, Loader2, HelpCircle, Check } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { roleHome } from "../api/auth.api";
+import logo from "../assets/logo.png";
 
 const REMEMBER_KEY = "lms_remembered_username";
 
@@ -75,10 +76,10 @@ export default function Login() {
             </div>
           ) : (
             <img
-              src="/logo.png"
+              src={logo}
               alt="Nenasala logo"
               onError={() => setLogoFailed(true)}
-              className="mx-auto mb-3 h-24 w-auto object-contain"
+              className="mx-auto mb-3 h-32 w-auto object-contain sm:h-36"
             />
           )}
           <p className="text-base font-semibold sm:text-lg">

@@ -2,13 +2,13 @@
 import {
   Home,
   BookOpen,
-  UserRound,
   Bell,
   LogOut,
-  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { ProfileMenu } from "../components/ProfileMenu";
+import logo from "../assets/logo.png";
 import { useSettings } from "../data/settingsStore";
 import { useStudents } from "../data/studentStore";
 import { useNotifications } from "../data/notificationStore";
@@ -25,7 +25,6 @@ const items: Item[] = [
   { to: "/student", label: "Home", icon: Home, end: true },
   { to: "/student/classes", label: "Subjects", icon: BookOpen },
   { to: "/student/messages", label: "Messages", icon: Bell },
-  { to: "/student/profile", label: "Profile", icon: UserRound },
 ];
 
 export default function StudentLayout() {
@@ -67,14 +66,8 @@ export default function StudentLayout() {
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-none items-center gap-3 px-4 sm:px-8">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">
-            <GraduationCap size={20} />
-          </div>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-[15px] font-semibold">{settings.name}</p>
-            <p className="text-xs text-slate-500">Learning Portal</p>
-          </div>
+        <div className="mx-auto flex h-24 max-w-none items-center gap-3 px-4 sm:px-8">
+          <img src={logo} alt={settings.name} className="h-20 w-auto shrink-0 object-contain" />
 
           <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Main">
             {items.map(({ to, label, icon: Icon, end }) => (
@@ -99,17 +92,7 @@ export default function StudentLayout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm font-medium sm:block">{student.name}</span>
-            <button
-              onClick={logout}
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              aria-label="Log out"
-              title="Log out"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
+          <div className="ml-auto flex items-center"><ProfileMenu name={student.name} subtitle={student.regNo} profilePath="/student/profile" onLogout={logout} /></div>
         </div>
       </header>
 
@@ -121,7 +104,7 @@ export default function StudentLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Main"
       >
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-3">
           {items.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink

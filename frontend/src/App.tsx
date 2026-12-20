@@ -23,6 +23,7 @@ import TeacherAssignments from "./pages/teacher/Assignments";
 import TeacherAssignmentDetail from "./pages/teacher/AssignmentDetail";
 import TeacherMessages from "./pages/teacher/Messages";
 import TeacherProfile from "./pages/teacher/Profile";
+import TeacherStudents from "./pages/teacher/Students";
 import StudentDashboard from "./pages/student/Dashboard";
 import StudentLayout from "./layouts/StudentLayout";
 import StudentClasses from "./pages/student/Classes";
@@ -71,6 +72,7 @@ export default function App() {
         <Route path="subjects/:course/lessons/:id" element={<TeacherLessonEditor />} />
         <Route path="assignments" element={<TeacherAssignments />} />
         <Route path="assignments/:id" element={<TeacherAssignmentDetail />} />
+        <Route path="students" element={<TeacherStudents />} />
         <Route path="messages" element={<TeacherMessages />} />
         <Route path="profile" element={<TeacherProfile />} />
       </Route>
@@ -88,13 +90,3 @@ export default function App() {
     </Routes>
   );
 }
-
-
-
-
-
-
-
-
-
-

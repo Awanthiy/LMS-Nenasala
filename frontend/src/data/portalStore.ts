@@ -11,6 +11,9 @@ export interface LessonVideo {
 export interface LessonNote {
   title: string;
   pages: number;
+  fileName?: string;
+  fileUrl?: string;
+  size?: number;
 }
 
 export interface Lesson {

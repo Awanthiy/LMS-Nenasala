@@ -1,4 +1,5 @@
 ﻿import { AssignmentCard } from "../../components/AssignmentCard";
+import { QuizCard } from "../../components/QuizCard";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -238,7 +239,9 @@ function LessonContent({ lesson, classLink }: { lesson: Lesson; classLink: strin
             )}
           </div>
 
-          <AssignmentCard title={lesson.title} />
+          <AssignmentCard student={student} course={lesson.course} month={lesson.month} />
+
+          <QuizCard student={student} course={lesson.course} month={lesson.month} />
 
           <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-bold">{lesson.month}</h2>

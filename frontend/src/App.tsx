@@ -10,6 +10,7 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSettings from "./pages/admin/Settings";
 import AdminNotifications from "./pages/admin/Notifications";
 import AdminStudents from "./pages/admin/Students";
+import AdminAddStudent from "./pages/admin/AddStudent";
 import AdminStudentDetail from "./pages/admin/StudentDetail";
 import AdminTeachers from "./pages/admin/Teachers";
 import AdminTeacherDetail from "./pages/admin/TeacherDetail";
@@ -73,6 +74,7 @@ export default function App() {
       >
         <Route index element={<AdminDashboard />} />
         <Route path="students" element={<AdminStudents />} />
+        <Route path="students/new" element={<AdminAddStudent />} />
         <Route path="students/:id" element={<AdminStudentDetail />} />
         <Route path="teachers" element={<AdminTeachers />} />
         <Route path="teachers/:id" element={<AdminTeacherDetail />} />

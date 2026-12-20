@@ -41,6 +41,7 @@ const allItems = [...mainItems, ...systemItems];
 
 function getPageTitle(pathname: string) {
   if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
+  if (pathname === "/admin/students/new") return "Add student";
   if (/^\/admin\/students\/[^/]+/.test(pathname)) return "Student details";
   if (/^\/admin\/teachers\/[^/]+/.test(pathname)) return "Teacher details";
   if (/^\/admin\/courses\/[^/]+/.test(pathname)) return "Course details";

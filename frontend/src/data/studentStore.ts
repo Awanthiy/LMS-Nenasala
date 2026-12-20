@@ -39,12 +39,15 @@ export interface Student {
   guardianName: string;
   guardianPhone: string;
   lastLogin: string | null;
+  photo?: string;
   notes: string;
   enrollments: Enrollment[];
 }
 
 export interface StudentInput {
   grade?: number;
+  regNo?: string;
+  photo?: string;
   name: string;
   phone: string;
   guardianName: string;
@@ -251,12 +254,17 @@ function patchPayment(id: number, course: string, month: string, fn: (p: MonthPa
 }
 
 function nextRegNo() {
-  const max = state.reduce((m, s) => Math.max(m, parseInt(s.regNo.slice(-4), 10) || 0), 0);
+  const max = state.reduce((m, s) => s.regNo.startsWith(REG_PREFIX) ? Math.max(m, parseInt(s.regNo.slice(-4), 10) || 0) : m, 0);
   return REG_PREFIX + String(max + 1).padStart(4, "0");
 }
 
 export const studentStore = {
   nextRegNo,
+
+  regNoTaken(regNo: string) {
+    const wanted = regNo.trim().toLowerCase();
+    return state.some((s) => s.regNo.toLowerCase() === wanted);
+  },
 
   reset() {
     commit(clone(initial));
@@ -266,7 +274,8 @@ export const studentStore = {
     const student: Student = {
       id: Date.now(),
       name: input.name,
-      regNo: nextRegNo(),
+      regNo: input.regNo?.trim() || nextRegNo(),
+      photo: input.photo,
       grade: input.grade ?? 8,
       phone: input.phone,
       batch: BATCH,

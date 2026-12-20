@@ -1,18 +1,15 @@
 ﻿import { Link } from "react-router-dom";
 import {
-  AlertCircle,
-  ArrowRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
   GraduationCap,
-  PlayCircle,
 } from "lucide-react";
 import { ClassCard } from "../../components/ClassCard";
 import { MessagesPanel } from "../../components/MessagesPanel";
 import { useStudentContext } from "../../hooks/useStudentContext";
-import { CURRENT_MONTH, money, thisMonthSummary } from "../../data/studentStore";
-import { isOpen, lessons, usePortal } from "../../data/portalStore";
+import { CURRENT_MONTH, thisMonthSummary } from "../../data/studentStore";
+import { usePortal } from "../../data/portalStore";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -25,7 +22,7 @@ function HeroArt() {
   return (
     <svg
       viewBox="0 0 200 160"
-      className="pointer-events-none absolute -right-4 top-0 hidden h-full w-64 sm:block"
+      className="pointer-events-none absolute -right-2 top-1 h-20 w-28 sm:-right-4 sm:top-0 sm:h-full sm:w-64"
       aria-hidden="true"
     >
       <circle cx="140" cy="62" r="68" className="fill-brand-100" />
@@ -47,52 +44,30 @@ export default function StudentDashboard() {
   const summary = thisMonthSummary(student);
   const firstName = student.name.split(" ")[0];
 
-  const next = lessons.find(
-    (l) =>
-      student.enrollments.some((e) => e.course === l.course) &&
-      isOpen(student, l.course, l.month) &&
-      !done.includes(l.id)
-  );
-
-  const dueNow = student.enrollments.reduce((sum, e) => {
-    const p = e.payments.find((x) => x.month === CURRENT_MONTH && x.status === "UNPAID");
-    return sum + (p ? p.amount : 0);
-  }, 0);
-
   const chip =
     "inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm";
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-sky-50 p-6 sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-sky-50 p-4 sm:p-8">
         <HeroArt />
         <div className="relative max-w-2xl">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-brand-700">
-            <CalendarDays size={15} />
+          <p className="flex items-center gap-1.5 pr-24 text-xs font-medium text-brand-700 sm:pr-0 sm:text-sm">
+            <CalendarDays size={15} className="shrink-0" />
             {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-4xl">
+          <h1 className="mt-1.5 break-words pr-24 text-xl font-bold text-slate-900 sm:mt-2 sm:pr-0 sm:text-4xl">
             {greeting()}, {firstName}
           </h1>
 
           {summary.total === 0 ? (
-            <p className="mt-1.5 text-sm text-slate-600">You are not in any subject yet.</p>
-          ) : summary.unpaid > 0 ? (
-            <p className="mt-1.5 flex items-start gap-2 text-sm text-amber-900">
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
-              <span>
-                {summary.unpaid} of your {summary.total} {summary.total === 1 ? "subject is" : "subjects are"} not paid for {CURRENT_MONTH} ({money(dueNow)}). Please ask your parent to pay at the Nenasala office.{" "}
-                <Link to="/student/profile" className="font-semibold underline">
-                  View fees
-                </Link>
-              </span>
-            </p>
-          ) : (
-            <p className="mt-1.5 flex items-center gap-2 text-sm text-green-800">
-              <CheckCircle2 size={18} className="shrink-0" />
+            <p className="mt-2 text-sm text-slate-600">You are not in any subject yet.</p>
+          ) : summary.unpaid === 0 ? (
+            <p className="mt-2 flex items-start gap-2 text-sm text-green-800">
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
               All your subjects are open for {CURRENT_MONTH}.
             </p>
-          )}
+          ) : null}
 
           {summary.total > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -109,24 +84,6 @@ export default function StudentDashboard() {
                 {done.length} {done.length === 1 ? "lesson" : "lessons"} finished
               </span>
             </div>
-          )}
-
-          {next ? (
-            <Link
-              to={`/student/lessons/${next.id}`}
-              className="mt-4 inline-flex max-w-full items-center gap-3 rounded-2xl bg-brand-600 px-5 py-3 text-white shadow-sm transition hover:bg-brand-700"
-            >
-              <PlayCircle size={22} className="shrink-0" />
-              <span className="min-w-0 text-left leading-tight">
-                <span className="block text-xs text-white/80">Continue learning</span>
-                <span className="block truncate text-sm font-semibold">
-                  {next.title} &middot; {next.course}
-                </span>
-              </span>
-              <ArrowRight size={18} className="shrink-0" />
-            </Link>
-          ) : (
-            summary.total > 0 && <p className="mt-4 text-sm font-medium text-slate-700">You are all caught up.</p>
           )}
         </div>
       </section>

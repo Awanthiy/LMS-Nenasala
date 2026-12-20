@@ -4,7 +4,7 @@ import { fmtDateTime, type Student } from "../data/studentStore";
 import { senderLabel, useNotifications, type SentMessage } from "../data/notificationStore";
 import { portalStore, usePortal, visibleMessages } from "../data/portalStore";
 
-type Filter = "ALL" | "TEACHERS" | "OFFICE" | "UNREAD";
+type Filter = "ALL" | "OFFICE" | "UNREAD";
 
 const LIMIT = 5;
 
@@ -65,18 +65,17 @@ export function MessagesPanel({ student, page = false }: { student: Student; pag
   const [showAll, setShowAll] = useState(false);
 
   const readIds = portal.read[student.id] ?? [];
-  const list = visibleMessages(student, messages);
+  // Teacher messages are not shown here. They appear as Announcements on the subject page.
+  const list = visibleMessages(student, messages).filter((m) => m.sender !== "TEACHER");
   const unread = list.filter((m) => !readIds.includes(m.id));
 
   const counts: Record<Filter, number> = {
     ALL: list.length,
-    TEACHERS: list.filter((m) => m.sender === "TEACHER").length,
     OFFICE: list.filter((m) => m.sender === "OFFICE").length,
     UNREAD: unread.length,
   };
 
   const shown = list.filter((m) => {
-    if (filter === "TEACHERS") return m.sender === "TEACHER";
     if (filter === "OFFICE") return m.sender === "OFFICE";
     if (filter === "UNREAD") return !readIds.includes(m.id);
     return true;
@@ -98,7 +97,6 @@ export function MessagesPanel({ student, page = false }: { student: Student; pag
 
   const tabs: { key: Filter; label: string }[] = [
     { key: "ALL", label: "All" },
-    { key: "TEACHERS", label: "Teachers" },
     { key: "OFFICE", label: "Office" },
     { key: "UNREAD", label: "Unread" },
   ];
@@ -181,4 +179,3 @@ export function MessagesPanel({ student, page = false }: { student: Student; pag
     </section>
   );
 }
-

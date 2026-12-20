@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, type ChangeEvent } from "react";
-import { CheckCircle2, ClipboardList, FileImage, FileText, RotateCcw, Upload, X } from "lucide-react";
+import { CheckCircle2, ClipboardList, FileImage, FileText, Lock, RotateCcw, Upload, X } from "lucide-react";
 import { fmtDate, fmtDateTime, type Student } from "../data/studentStore";
 import {
   assignmentStore,
@@ -45,6 +45,7 @@ function UploadForm({ a, student, onDone }: { a: Assignment; student: Student; o
   const [urls, setUrls] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     const next = files.map((f) => URL.createObjectURL(f));
@@ -66,8 +67,20 @@ function UploadForm({ a, student, onDone }: { a: Assignment; student: Student; o
     setFiles(merged);
   }
 
-  function submit() {
+  // Step 1: check the work, then ask the student to confirm.
+  function askToConfirm() {
     if (files.length === 0) return setError("Choose at least one photo or PDF first.");
+    setError("");
+    setConfirming(true);
+  }
+
+  // Step 2: really submit. A student can only submit once (unless the teacher sends it back).
+  function submit() {
+    const existing = a.submissions.find((s) => s.studentId === student.id);
+    if (existing && existing.status !== "RETURNED") {
+      setConfirming(false);
+      return setError("You have already submitted this work.");
+    }
     const stored: SubmissionFile[] = files.map((f) => ({
       name: f.name,
       kind: isPdf(f) ? "pdf" : "image",
@@ -98,20 +111,22 @@ function UploadForm({ a, student, onDone }: { a: Assignment; student: Student; o
                 <img src={urls[i]} alt={f.name} className="h-24 w-full object-cover" />
               )}
               <p className="truncate px-2 py-1 text-[11px] text-slate-600">{f.name}</p>
-              <button
-                type="button"
-                onClick={() => setFiles((rows) => rows.filter((_, idx) => idx !== i))}
-                aria-label={`Remove ${f.name}`}
-                className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-slate-600 shadow hover:text-red-700"
-              >
-                <X size={14} />
-              </button>
+              {!confirming && (
+                <button
+                  type="button"
+                  onClick={() => setFiles((rows) => rows.filter((_, idx) => idx !== i))}
+                  aria-label={`Remove ${f.name}`}
+                  className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-slate-600 shadow hover:text-red-700"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      {files.length < MAX_FILES && (
+      {!confirming && files.length < MAX_FILES && (
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-3 py-4 text-sm font-medium text-slate-600 transition hover:border-brand-400 hover:bg-brand-50">
           <Upload size={17} />
           Choose photos or a PDF
@@ -119,27 +134,55 @@ function UploadForm({ a, student, onDone }: { a: Assignment; student: Student; o
         </label>
       )}
 
-      <textarea
-        rows={2}
-        maxLength={200}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Add a note for your teacher (optional)"
-        className="mt-3 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100"
-      />
+      {!confirming && (
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Add a note for your teacher (optional)"
+          className="mt-3 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100"
+        />
+      )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={submit}
-          className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-        >
-          Submit my work
-        </button>
-        <button type="button" onClick={onDone} className="text-sm font-medium text-slate-500 hover:underline">
-          Cancel
-        </button>
-      </div>
+      {confirming ? (
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+          <p className="text-sm font-semibold">Are you sure you want to submit?</p>
+          <p className="mt-1 text-sm">
+            You can only submit this assignment <span className="font-semibold">once</span>. You will not be able to
+            change it after this.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={submit}
+              className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            >
+              Yes, submit
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Go back
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={askToConfirm}
+            className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+          >
+            Submit my work
+          </button>
+          <button type="button" onClick={onDone} className="text-sm font-medium text-slate-500 hover:underline">
+            Cancel
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -172,6 +215,7 @@ function Item({ a, student }: { a: Assignment; student: Student }) {
         </a>
       )}
 
+      {/* Not submitted yet */}
       {!sub && !editing && (
         <button
           onClick={() => setEditing(true)}
@@ -183,20 +227,22 @@ function Item({ a, student }: { a: Assignment; student: Student }) {
       )}
       {!sub && editing && <UploadForm a={a} student={student} onDone={() => setEditing(false)} />}
 
-      {sub?.status === "SUBMITTED" && !editing && (
+      {/* Submitted, waiting for the teacher. No replace option: one submission only. */}
+      {sub?.status === "SUBMITTED" && (
         <div className="mt-3 rounded-xl bg-sky-50 p-3 text-sky-900">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <CheckCircle2 size={17} className="shrink-0" />
             Submitted {fmtDateTime(sub.submittedAt)}. Your teacher will mark it soon.
           </p>
           <FileList files={sub.files} />
-          <button onClick={() => setEditing(true)} className="mt-2 text-xs font-semibold underline">
-            Replace my work
-          </button>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-sky-800">
+            <Lock size={12} className="shrink-0" />
+            This work is sent. It cannot be changed.
+          </p>
         </div>
       )}
-      {sub?.status === "SUBMITTED" && editing && <UploadForm a={a} student={student} onDone={() => setEditing(false)} />}
 
+      {/* Marked */}
       {sub?.status === "GRADED" && (
         <div className="mt-3 rounded-xl bg-green-50 p-3 text-green-900">
           <div className="flex items-center justify-between gap-3">
@@ -224,6 +270,7 @@ function Item({ a, student }: { a: Assignment; student: Student }) {
         </div>
       )}
 
+      {/* Teacher sent it back: the student may upload again */}
       {sub?.status === "RETURNED" && !editing && (
         <div className="mt-3 rounded-xl bg-violet-50 p-3 text-violet-900">
           <p className="flex items-center gap-2 text-sm font-semibold">

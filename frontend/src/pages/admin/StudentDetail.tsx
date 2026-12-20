@@ -1,9 +1,8 @@
 ﻿import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Pencil,
-  KeyRound,
   Power,
   Lock,
   Unlock,
@@ -19,8 +18,6 @@ import {
   inputClass,
   StatusBadge,
   StudentForm,
-  ResetPasswordForm,
-  CredentialsBox,
   type StudentFormValues,
 } from "../../components/StudentParts";
 import {
@@ -252,6 +249,7 @@ function AddClassForm({
 
 export default function AdminStudentDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const students = useStudents();
   const student = students.find((s) => s.id === Number(id));
 
@@ -303,7 +301,7 @@ export default function AdminStudentDetail() {
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xl font-semibold text-brand-800">
-            {student.name.charAt(0)}
+            {(student as { photo?: string }).photo ? <img src={(student as { photo?: string }).photo} alt="" className="h-full w-full rounded-full object-cover" /> : student.name.charAt(0)}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -315,18 +313,11 @@ export default function AdminStudentDetail() {
 
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button
-              onClick={() => setModal({ kind: "edit" })}
+              onClick={() => navigate(`/admin/students/${student.id}/edit`)}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none"
             >
               <Pencil size={15} />
               Edit
-            </button>
-            <button
-              onClick={() => setModal({ kind: "reset" })}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 sm:flex-none"
-            >
-              <KeyRound size={15} />
-              Reset password
             </button>
             {active ? (
               <button
@@ -571,28 +562,6 @@ export default function AdminStudentDetail() {
               studentStore.update(studentId, data);
               setModal(null);
             }}
-          />
-        </Modal>
-      )}
-
-      {modal?.kind === "reset" && (
-        <Modal title="Reset password" onClose={() => setModal(null)}>
-          <ResetPasswordForm
-            name={student.name}
-            regNo={student.regNo}
-            onCancel={() => setModal(null)}
-            onSave={(pw) => setModal({ kind: "credentials", password: pw })}
-          />
-        </Modal>
-      )}
-
-      {modal?.kind === "credentials" && (
-        <Modal title="Password updated" onClose={() => setModal(null)}>
-          <CredentialsBox
-            name={student.name}
-            regNo={student.regNo}
-            password={modal.password}
-            onDone={() => setModal(null)}
           />
         </Modal>
       )}

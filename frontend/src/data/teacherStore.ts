@@ -2,6 +2,7 @@
 import { courseNames, todayISO, type Status } from "./studentStore";
 
 export interface Teacher {
+  photo?: string;
   id: number;
   name: string;
   regNo: string;

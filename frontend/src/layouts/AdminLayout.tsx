@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, type FormEvent } from "react";
-import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, Link, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -37,29 +37,17 @@ const mainItems: NavItem[] = [
 
 const systemItems: NavItem[] = [{ to: "/admin/settings", label: "Settings", icon: Settings }];
 
-const allItems = [...mainItems, ...systemItems];
-
-function getPageTitle(pathname: string) {
-  if (pathname === "/admin" || pathname === "/admin/") return "Dashboard";
-  if (pathname === "/admin/students/new") return "Add student";
-  if (/^\/admin\/students\/[^/]+/.test(pathname)) return "Student details";
-  if (/^\/admin\/teachers\/[^/]+/.test(pathname)) return "Teacher details";
-  if (/^\/admin\/courses\/[^/]+/.test(pathname)) return "Course details";
-  const match = allItems.find((n) => n.to !== "/admin" && pathname.startsWith(n.to));
-  return match?.label ?? "Admin";
-}
-
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+
 
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const title = getPageTitle(pathname);
+
   const initial = user?.name?.charAt(0).toUpperCase();
 
   useEffect(() => {
@@ -113,8 +101,6 @@ export default function AdminLayout() {
         <div className="my-4 border-t border-slate-200" />
         <div className="space-y-1">{systemItems.map(renderLink)}</div>
       </nav>
-
-      <div className="border-t border-slate-200 p-3"><button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={18} strokeWidth={1.75} />Log out</button></div>
     </div>
   );
 
@@ -154,11 +140,9 @@ export default function AdminLayout() {
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
 
-            <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
+            <div className="hidden w-96 xl:block">{searchBox}</div>
 
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
-              <div className="hidden w-72 xl:block">{searchBox}</div>
-
               <button
                 onClick={() => setSearchOpen((s) => !s)}
                 className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 xl:hidden"

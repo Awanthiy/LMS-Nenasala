@@ -1,24 +1,22 @@
 ﻿import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Archive, ArchiveRestore, BookOpen, Plus, X } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Pencil, Archive, ArchiveRestore, BookOpen, ClipboardList, ListChecks, Plus, X } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { inputClass, StatusBadge } from "../../components/StudentParts";
-import { CourseBadge, CourseForm } from "../../components/CourseParts";
+import { CourseBadge } from "../../components/CourseParts";
 import { EyeLink } from "../../components/ListParts";
-import { CURRENT_MONTH, MONTHS, money, useStudents, type PayStatus } from "../../data/studentStore";
+import { CURRENT_MONTH, GRADES, MONTHS, money, useStudents, type PayStatus } from "../../data/studentStore";
 import { teacherStore, useTeachers } from "../../data/teacherStore";
 import { courseStore, useCourses } from "../../data/courseStore";
+import { useTeacherLessons } from "../../data/teacherLessonStore";
+import { useAssignments } from "../../data/assignmentStore";
+import { useQuizzes } from "../../data/quizStore";
 
-type ModalState =
-  | null
-  | { kind: "edit" }
-  | { kind: "archive" }
-  | { kind: "assign" }
-  | { kind: "removeTeacher"; teacherId: number };
+type ModalState = null | { kind: "archive" } | { kind: "assign" } | { kind: "removeTeacher"; teacherId: number };
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{title}</h2>
         {action}
@@ -28,11 +26,22 @@ function Card({ title, action, children }: { title: string; action?: ReactNode; 
   );
 }
 
-function Metric({ label, value, tone = "text-slate-900" }: { label: string; value: string | number; tone?: string }) {
+function Metric({
+  label,
+  value,
+  hint,
+  tone = "text-slate-900",
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: string;
+}) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className={`mt-2 text-xl font-bold sm:text-2xl ${tone}`}>{value}</p>
+    <div className="bg-white p-4 sm:p-5">
+      <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
+      <p className={`mt-1.5 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl ${tone}`}>{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -45,6 +54,14 @@ function PayPill({ status }: { status: PayStatus }) {
     return <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">Unpaid</span>;
   }
   return <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Not due</span>;
+}
+
+function Avatar({ name, photo, tone }: { name: string; photo?: string; tone: string }) {
+  return (
+    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`}>
+      {photo ? <img src={photo} alt="" className="h-full w-full rounded-full object-cover" /> : name.charAt(0)}
+    </div>
+  );
 }
 
 function AssignTeacherForm({
@@ -63,10 +80,7 @@ function AssignTeacherForm({
       <div className="space-y-4">
         <p className="text-sm text-slate-600">There are no other active teachers to assign.</p>
         <div className="flex justify-end">
-          <button
-            onClick={onCancel}
-            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50"
-          >
+          <button onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
             Close
           </button>
         </div>
@@ -94,10 +108,7 @@ function AssignTeacherForm({
         </select>
       </div>
       <div className="flex justify-end gap-2">
-        <button
-          onClick={onCancel}
-          className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50"
-        >
+        <button onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
           Cancel
         </button>
         <button
@@ -113,21 +124,23 @@ function AssignTeacherForm({
 
 export default function AdminCourseDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const courseList = useCourses();
   const students = useStudents();
   const teachers = useTeachers();
+  const lessons = useTeacherLessons();
+  const assignments = useAssignments();
+  const quizzes = useQuizzes();
   const course = courseList.find((c) => c.id === Number(id));
 
   const [modal, setModal] = useState<ModalState>(null);
   const [filter, setFilter] = useState<"ALL" | "UNPAID">("ALL");
+  const [gradeFilter, setGradeFilter] = useState<number | "ALL">("ALL");
 
   if (!course) {
     return (
       <div className="w-full space-y-4">
-        <Link
-          to="/admin/courses"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700"
-        >
+        <Link to="/admin/courses" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700">
           <ArrowLeft size={16} /> Back to courses
         </Link>
         <div className="rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center">
@@ -153,7 +166,9 @@ export default function AdminCourseDetail() {
   });
 
   const unpaidRows = rows.filter((r) => r.thisMonth === "UNPAID");
-  const shown = filter === "UNPAID" ? unpaidRows : rows;
+  const byStatus = filter === "UNPAID" ? unpaidRows : rows;
+  const shown = byStatus.filter((r) => gradeFilter === "ALL" || String(r.student.grade) === String(gradeFilter));
+  const gradesPresent = GRADES.filter((g) => rows.some((r) => String(r.student.grade) === String(g)));
   const collected = rows.filter((r) => r.thisMonth === "PAID").reduce((sum, r) => sum + r.amount, 0);
   const outstanding = unpaidRows.reduce((sum, r) => sum + r.amount, 0);
 
@@ -181,16 +196,21 @@ export default function AdminCourseDetail() {
     .map((t) => ({ id: t.id, label: `${t.name} (${t.regNo})` }));
   const removing = modal?.kind === "removeTeacher" ? teachers.find((t) => t.id === modal.teacherId) : undefined;
 
+  const courseLessons = lessons.filter((l) => l.course === name);
+  const publishedLessons = courseLessons.filter((l) => l.published).length;
+  const draftLessons = courseLessons.length - publishedLessons;
+  const courseAssignments = assignments.filter((a) => a.course === name);
+  const toMark = courseAssignments.reduce((n, a) => n + a.submissions.filter((s) => s.status === "SUBMITTED").length, 0);
+  const courseQuizzes = quizzes.filter((q) => q.course === name);
+  const quizAttempts = courseQuizzes.reduce((n, q) => n + q.attempts.length, 0);
+
   return (
     <div className="w-full space-y-5 sm:space-y-6">
-      <Link
-        to="/admin/courses"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700"
-      >
+      <Link to="/admin/courses" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700">
         <ArrowLeft size={16} /> Back to courses
       </Link>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <BookOpen size={26} />
@@ -205,7 +225,7 @@ export default function AdminCourseDetail() {
 
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button
-              onClick={() => setModal({ kind: "edit" })}
+              onClick={() => navigate(`/admin/courses/${course.id}/edit`)}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none"
             >
               <Pencil size={15} />
@@ -237,13 +257,14 @@ export default function AdminCourseDetail() {
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Metric label="Monthly fee" value={money(course.fee)} />
-        <Metric label="Active students" value={rows.length} />
-        <Metric label="Collected this month" value={money(collected)} tone="text-green-700" />
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 shadow-sm lg:grid-cols-4">
+        <Metric label="Monthly fee" value={money(course.fee)} hint="Per student" />
+        <Metric label="Active students" value={rows.length} hint={gradesPresent.length > 0 ? `${gradesPresent.length} ${gradesPresent.length === 1 ? "grade" : "grades"}` : undefined} />
+        <Metric label="Collected" value={money(collected)} hint={CURRENT_MONTH} tone="text-green-700" />
         <Metric
-          label="Outstanding this month"
+          label="Outstanding"
           value={money(outstanding)}
+          hint={CURRENT_MONTH}
           tone={outstanding > 0 ? "text-red-700" : "text-slate-900"}
         />
       </div>
@@ -256,39 +277,68 @@ export default function AdminCourseDetail() {
               <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs font-semibold">
                 <button
                   onClick={() => setFilter("ALL")}
-                  className={`rounded-md px-3 py-1.5 ${
-                    filter === "ALL" ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`rounded-md px-3 py-1.5 ${filter === "ALL" ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   All ({rows.length})
                 </button>
                 <button
                   onClick={() => setFilter("UNPAID")}
-                  className={`rounded-md px-3 py-1.5 ${
-                    filter === "UNPAID" ? "bg-red-50 text-red-700" : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`rounded-md px-3 py-1.5 ${filter === "UNPAID" ? "bg-red-50 text-red-700" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   Unpaid ({unpaidRows.length})
                 </button>
               </div>
             }
           >
+            {gradesPresent.length > 1 && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setGradeFilter("ALL")}
+                  aria-pressed={gradeFilter === "ALL"}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    gradeFilter === "ALL" ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-600 hover:border-brand-300"
+                  }`}
+                >
+                  All grades
+                </button>
+                {gradesPresent.map((g) => {
+                  const on = gradeFilter === g;
+                  const count = byStatus.filter((r) => String(r.student.grade) === String(g)).length;
+                  return (
+                    <button
+                      key={g}
+                      onClick={() => setGradeFilter(g)}
+                      aria-pressed={on}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        on ? "bg-brand-600 text-white" : "border border-slate-200 text-slate-600 hover:border-brand-300"
+                      }`}
+                    >
+                      Grade {g}
+                      <span className={`rounded-full px-1.5 ${on ? "bg-white/25" : "bg-slate-100"}`}>{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {shown.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-500">
-                {filter === "UNPAID"
-                  ? "Everyone in this course has paid this month."
-                  : "No active students are in this course yet."}
+                {rows.length === 0
+                  ? "No active students are in this course yet."
+                  : filter === "UNPAID"
+                    ? "Nobody here has an unpaid fee this month."
+                    : "No students match this grade."}
               </p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {shown.map(({ student, thisMonth }) => (
                   <li key={student.id} className="flex items-center gap-3 py-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
-                      {student.name.charAt(0)}
-                    </div>
+                    <Avatar name={student.name} photo={(student as { photo?: string }).photo} tone="bg-brand-100 text-brand-800" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{student.name}</p>
-                      <p className="truncate text-xs text-slate-500">{student.regNo}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {student.regNo} &middot; Grade {student.grade}
+                      </p>
                     </div>
                     <PayPill status={thisMonth} />
                     <EyeLink to={`/admin/students/${student.id}`} label={`View ${student.name}`} />
@@ -297,7 +347,7 @@ export default function AdminCourseDetail() {
               </ul>
             )}
             <p className="mt-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-              Inactive students are not listed here.
+              Inactive students are not listed here. Payment status is for {CURRENT_MONTH}.
             </p>
           </Card>
         </div>
@@ -316,40 +366,81 @@ export default function AdminCourseDetail() {
             }
           >
             {assigned.length === 0 ? (
-              <p className="py-3 text-sm text-slate-500">No teacher is assigned yet.</p>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {assigned.map((t) => (
-                  <li key={t.id} className="flex items-center gap-3 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sm font-semibold text-sky-700">
-                      {t.name.charAt(0)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        <Link to={`/admin/teachers/${t.id}`} className="hover:text-brand-700">
-                          {t.name}
-                        </Link>
-                      </p>
-                      <p className="text-xs text-slate-500">{t.regNo}</p>
-                    </div>
-                    <StatusBadge status={t.status} />
-                    <button
-                      onClick={() => setModal({ kind: "removeTeacher", teacherId: t.id })}
-                      aria-label={`Remove ${t.name}`}
-                      title="Remove teacher"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
-                    >
-                      <X size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!course.archived && !hasActiveTeacher && (
-              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-                No active teacher covers this course.
+              <p className={`rounded-lg px-3 py-2 text-sm ${course.archived ? "text-slate-500" : "bg-red-50 text-red-800"}`}>
+                {course.archived ? "No teacher is assigned." : "No teacher is assigned yet, so nobody covers this course."}
               </p>
+            ) : (
+              <>
+                <ul className="divide-y divide-slate-100">
+                  {assigned.map((t) => (
+                    <li key={t.id} className="flex items-center gap-3 py-3">
+                      <Avatar name={t.name} photo={(t as { photo?: string }).photo} tone="bg-sky-50 text-sky-700" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          <Link to={`/admin/teachers/${t.id}`} className="hover:text-brand-700">
+                            {t.name}
+                          </Link>
+                        </p>
+                        <p className="text-xs text-slate-500">{t.regNo}</p>
+                      </div>
+                      <StatusBadge status={t.status} />
+                      <button
+                        onClick={() => setModal({ kind: "removeTeacher", teacherId: t.id })}
+                        aria-label={`Remove ${t.name}`}
+                        title="Remove teacher"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                      >
+                        <X size={16} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {!course.archived && !hasActiveTeacher && (
+                  <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                    All assigned teachers are inactive, so nobody covers this course.
+                  </p>
+                )}
+              </>
             )}
+          </Card>
+
+          <Card title="Learning content">
+            <ul className="divide-y divide-slate-100 text-sm">
+              <li className="flex items-center gap-3 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <BookOpen size={17} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">Lessons</p>
+                  <p className="text-xs text-slate-500">
+                    {publishedLessons} published
+                    {draftLessons > 0 ? ` · ${draftLessons} ${draftLessons === 1 ? "draft" : "drafts"}` : ""}
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-center gap-3 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                  <ClipboardList size={17} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">Assignments</p>
+                  <p className="text-xs text-slate-500">
+                    {courseAssignments.length} given · {toMark} to mark
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-center gap-3 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                  <ListChecks size={17} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">Quizzes</p>
+                  <p className="text-xs text-slate-500">
+                    {courseQuizzes.length} created · {quizAttempts} {quizAttempts === 1 ? "attempt" : "attempts"}
+                  </p>
+                </div>
+              </li>
+            </ul>
           </Card>
 
           <Card title="Collection by month">
@@ -359,10 +450,15 @@ export default function AdminCourseDetail() {
                 return (
                   <li key={m.month}>
                     <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-medium">{m.month}</span>
-                      <span className="text-slate-500">
-                        {m.due === 0 ? "Not due yet" : `Paid ${m.paid} of ${m.due}`}
+                      <span className="flex items-center gap-2 font-medium">
+                        {m.month}
+                        {m.month === CURRENT_MONTH && (
+                          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700">
+                            This month
+                          </span>
+                        )}
                       </span>
+                      <span className="text-slate-500">{m.due === 0 ? "Not due yet" : `Paid ${m.paid} of ${m.due}`}</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
                       <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${percent}%` }} />
@@ -376,19 +472,6 @@ export default function AdminCourseDetail() {
         </div>
       </div>
 
-      {modal?.kind === "edit" && (
-        <Modal title="Edit course" onClose={() => setModal(null)}>
-          <CourseForm
-            initial={course}
-            onCancel={() => setModal(null)}
-            onSave={(_name, input) => {
-              courseStore.update(courseId, input);
-              setModal(null);
-            }}
-          />
-        </Modal>
-      )}
-
       {modal?.kind === "archive" && (
         <Modal title="Archive course" onClose={() => setModal(null)}>
           <p className="text-sm text-slate-600">
@@ -398,10 +481,7 @@ export default function AdminCourseDetail() {
             You can restore it later.
           </p>
           <div className="mt-5 flex justify-end gap-2">
-            <button
-              onClick={() => setModal(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50"
-            >
+            <button onClick={() => setModal(null)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
               Cancel
             </button>
             <button
@@ -436,10 +516,7 @@ export default function AdminCourseDetail() {
             Remove <span className="font-semibold">{removing.name}</span> from {name}? They will no longer manage this course.
           </p>
           <div className="mt-5 flex justify-end gap-2">
-            <button
-              onClick={() => setModal(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50"
-            >
+            <button onClick={() => setModal(null)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
               Cancel
             </button>
             <button

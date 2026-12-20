@@ -1,9 +1,9 @@
 ﻿import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, KeyRound, Power, Plus, X } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Pencil, Power, Plus, X } from "lucide-react";
 import { Modal } from "../../components/Modal";
-import { inputClass, StatusBadge, ResetPasswordForm } from "../../components/StudentParts";
-import { TeacherForm, TeacherCredentials } from "../../components/TeacherParts";
+import { inputClass, StatusBadge } from "../../components/StudentParts";
+import { TeacherForm } from "../../components/TeacherParts";
 import { PickClassForm } from "../../components/ListParts";
 import { courseNames, fmtDate, fmtDateTime, useStudents } from "../../data/studentStore";
 import { teacherStore, useTeachers } from "../../data/teacherStore";
@@ -40,6 +40,7 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 
 export default function AdminTeacherDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const teachers = useTeachers();
   const students = useStudents();
   const teacher = teachers.find((t) => t.id === Number(id));
@@ -92,7 +93,7 @@ export default function AdminTeacherDetail() {
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xl font-semibold text-brand-800">
-            {teacher.name.charAt(0)}
+            {(teacher as { photo?: string }).photo ? <img src={(teacher as { photo?: string }).photo} alt="" className="h-full w-full rounded-full object-cover" /> : teacher.name.charAt(0)}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -104,18 +105,11 @@ export default function AdminTeacherDetail() {
 
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button
-              onClick={() => setModal({ kind: "edit" })}
+              onClick={() => navigate(`/admin/teachers/${teacher.id}/edit`)}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none"
             >
               <Pencil size={15} />
               Edit
-            </button>
-            <button
-              onClick={() => setModal({ kind: "reset" })}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 sm:flex-none"
-            >
-              <KeyRound size={15} />
-              Reset password
             </button>
             {active ? (
               <button
@@ -245,28 +239,6 @@ export default function AdminTeacherDetail() {
               teacherStore.update(teacherId, data);
               setModal(null);
             }}
-          />
-        </Modal>
-      )}
-
-      {modal?.kind === "reset" && (
-        <Modal title="Reset password" onClose={() => setModal(null)}>
-          <ResetPasswordForm
-            name={teacher.name}
-            regNo={teacher.regNo}
-            onCancel={() => setModal(null)}
-            onSave={(pw) => setModal({ kind: "credentials", password: pw })}
-          />
-        </Modal>
-      )}
-
-      {modal?.kind === "credentials" && (
-        <Modal title="Password updated" onClose={() => setModal(null)}>
-          <TeacherCredentials
-            name={teacher.name}
-            regNo={teacher.regNo}
-            password={modal.password}
-            onDone={() => setModal(null)}
           />
         </Modal>
       )}

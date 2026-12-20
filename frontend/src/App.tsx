@@ -26,6 +26,9 @@ import AdminTeacherDetail from "./pages/admin/TeacherDetail";
 import AdminCourses from "./pages/admin/Courses";
 import AdminCourseDetail from "./pages/admin/CourseDetail";
 import AdminPayments from "./pages/admin/Payments";
+import AdminPaymentLog from "./pages/admin/PaymentLog";
+import AdminUsers from "./pages/admin/Users";
+import AdminAddUser from "./pages/admin/AddUser";
 
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import TeacherLayout from "./layouts/TeacherLayout";
@@ -47,7 +50,8 @@ import StudentProfile from "./pages/student/Profile";
 import StudentMessages from "./pages/student/Messages";
 
 import OfficeLayout from "./layouts/OfficeLayout";
-import OfficeDashboard from "./pages/office/OfficeDashboard";import OfficeStudents from "./pages/office/OfficeStudents";
+import OfficeDashboard from "./pages/office/OfficeDashboard";
+import OfficeStudents from "./pages/office/OfficeStudents";
 import OfficeClasses from "./pages/office/OfficeClasses";
 import OfficePayments from "./pages/office/OfficePayments";
 import OfficeStudentDetails from "./pages/office/OfficeStudentDetails";
@@ -95,7 +99,10 @@ export default function App() {
         <Route path="courses/:id/edit" element={<AdminEditCourse />} />
         <Route path="courses/:id" element={<AdminCourseDetail />} />
         <Route path="payments" element={<AdminPayments />} />
+        <Route path="payments/log" element={<AdminPaymentLog />} />
         <Route path="notifications" element={<AdminNotifications />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="users/new" element={<AdminAddUser />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
 
@@ -195,6 +202,9 @@ export default function App() {
     </Routes>
   );
 }
+
+
+
 
 
 

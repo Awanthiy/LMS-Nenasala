@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Modal } from "../../components/Modal";
+import { UnpayForm } from "../../components/UnpayForm";
 import { PayForm } from "../../components/PayForm";
 import {
   CURRENT_MONTH,
@@ -744,31 +745,24 @@ export default function AdminPayments() {
 
       {modal?.kind === "unpay" && (
         <Modal title="Mark as unpaid" onClose={() => setModal(null)}>
-          <p className="text-sm text-slate-600">
-            <span className="font-semibold text-slate-900">
-              {modal.row.course} ({modal.row.month})
-            </span>{" "}
-            will be locked again for {modal.row.studentName}, and the payment details for it are removed.
-          </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              onClick={() => setModal(null)}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => {
-                studentStore.markUnpaid(modal.row.studentId, modal.row.course, modal.row.month);
-                setModal(null);
-              }}
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-200"
-            >
-              Mark unpaid
-            </button>
-          </div>
+          <UnpayForm
+            description={
+              <>
+                <span className="font-semibold text-slate-900">
+                  {modal.row.course} ({modal.row.month})
+                </span>{" "}
+                will be locked again for {modal.row.studentName}. The original payment stays in the payment log, together with your reason.
+              </>
+            }
+            onCancel={() => setModal(null)}
+            onConfirm={(reason) => {
+              studentStore.markUnpaid(modal.row.studentId, modal.row.course, modal.row.month, reason);
+              setModal(null);
+            }}
+          />
         </Modal>
       )}
     </div>
   );
 }
+

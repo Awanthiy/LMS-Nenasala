@@ -14,10 +14,14 @@ import {
   Bell,
   KeyRound,
   ChevronDown,
+  UserCog,
+  History,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
+import { setCurrentActor } from "../data/studentStore";
+import { setActor, useActivity } from "../data/activityStore";
 
 interface NavItem {
   to: string;
@@ -31,11 +35,15 @@ const mainItems: NavItem[] = [
   { to: "/admin/students", label: "Students", icon: Users },
   { to: "/admin/teachers", label: "Teachers", icon: UserRound },
   { to: "/admin/courses", label: "Courses", icon: BookOpen },
-  { to: "/admin/payments", label: "Payments", icon: Wallet },
+  { to: "/admin/payments", label: "Payments", icon: Wallet, end: true },
+  { to: "/admin/payments/log", label: "Payment log", icon: History },
   { to: "/admin/notifications", label: "Notifications", icon: Bell },
 ];
 
-const systemItems: NavItem[] = [{ to: "/admin/settings", label: "Settings", icon: Settings }];
+const systemItems: NavItem[] = [
+  { to: "/admin/users", label: "Staff accounts", icon: UserCog },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
+];
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -46,9 +54,15 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const unread = useActivity().filter((a) => !a.read).length;
 
 
   const initial = user?.name?.charAt(0).toUpperCase();
+
+  useEffect(() => {
+    setCurrentActor(user?.name ? `${user.name} (Admin)` : "Admin");
+    setActor(user?.name ?? "Admin", "ADMIN");
+  }, [user?.name]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -152,12 +166,17 @@ export default function AdminLayout() {
               </button>
 
               <button
-                onClick={() => navigate("/admin/notifications")}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                aria-label="Notifications"
+                onClick={() => navigate("/admin")}
+                className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                aria-label={unread > 0 ? unread + " new notifications" : "Notifications"}
                 title="Notifications"
               >
                 <Bell size={19} />
+                {unread > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white">
+                    {unread}
+                  </span>
+                )}
               </button>
 
               <div className="hidden h-7 w-px bg-slate-200 sm:block" />
@@ -227,6 +246,9 @@ export default function AdminLayout() {
     </div>
   );
 }
+
+
+
 
 
 

@@ -14,6 +14,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Modal } from "../../components/Modal";
+import { UnpayForm } from "../../components/UnpayForm";
 import {
   inputClass,
   StatusBadge,
@@ -608,29 +609,21 @@ export default function AdminStudentDetail() {
 
       {modal?.kind === "unpay" && (
         <Modal title="Mark as unpaid" onClose={() => setModal(null)}>
-          <p className="text-sm text-slate-600">
-            <span className="font-semibold">
-              {modal.course} ({modal.month})
-            </span>{" "}
-            will be locked again for {student.name}, and the payment details for it are removed.
-          </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              onClick={() => setModal(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => {
-                studentStore.markUnpaid(studentId, modal.course, modal.month);
-                setModal(null);
-              }}
-              className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
-            >
-              Mark unpaid
-            </button>
-          </div>
+          <UnpayForm
+            description={
+              <>
+                <span className="font-semibold">
+                  {modal.course} ({modal.month})
+                </span>{" "}
+                will be locked again for {student.name}. The original payment stays in the payment log, together with your reason.
+              </>
+            }
+            onCancel={() => setModal(null)}
+            onConfirm={(reason) => {
+              studentStore.markUnpaid(studentId, modal.course, modal.month, reason);
+              setModal(null);
+            }}
+          />
         </Modal>
       )}
 
@@ -674,3 +667,4 @@ export default function AdminStudentDetail() {
     </div>
   );
 }
+

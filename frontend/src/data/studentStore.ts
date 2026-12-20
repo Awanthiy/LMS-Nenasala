@@ -1,4 +1,5 @@
 ﻿import { useSyncExternalStore } from "react";
+import { activityStore } from "./activityStore";
 
 export type Status = "ACTIVE" | "INACTIVE";
 export type PayStatus = "PAID" | "UNPAID" | "UPCOMING";
@@ -16,6 +17,8 @@ export interface MonthPayment {
   date?: string;
   method?: PayMethod;
   reference?: string;
+  recordedBy?: string;
+  recordedAt?: string;
 }
 
 export interface PaymentItem extends MonthPayment {
@@ -59,6 +62,24 @@ export interface PaidDetails {
   date: string;
   method: PayMethod;
   reference: string;
+}
+
+// One line in the payment log: who recorded a payment, or who voided it and why.
+export interface PaymentLogEntry {
+  id: number;
+  at: string;
+  action: "PAID" | "VOIDED";
+  studentId: number;
+  studentName: string;
+  regNo: string;
+  course: string;
+  month: string;
+  amount: number;
+  method?: PayMethod;
+  reference?: string;
+  reason?: string;
+  by: string;
+  originalBy?: string;
 }
 
 export const courses: Course[] = [
@@ -258,6 +279,47 @@ function nextRegNo() {
   return REG_PREFIX + String(max + 1).padStart(4, "0");
 }
 
+// ---------- payment log (who recorded or voided a payment) ----------
+// The layouts call setCurrentActor() with the logged-in user. With the backend, the server reads this from the login token instead.
+let actor = "Unknown";
+let paymentLog: PaymentLogEntry[] = [];
+let logSeq = 0;
+const logListeners = new Set<() => void>();
+
+export function setCurrentActor(name: string) {
+  actor = name;
+}
+
+function subscribeLog(listener: () => void) {
+  logListeners.add(listener);
+  return () => {
+    logListeners.delete(listener);
+  };
+}
+
+function getLogSnapshot() {
+  return paymentLog;
+}
+
+function addLog(entry: Omit<PaymentLogEntry, "id" | "at" | "by">) {
+  logSeq += 1;
+  paymentLog = [{ ...entry, id: logSeq, at: new Date().toISOString(), by: actor }, ...paymentLog];
+  if (entry.action === "PAID") {
+    activityStore.add(
+      "PAYMENT",
+      `Payment recorded for ${entry.studentName}: ${entry.course} (${entry.month}), ${money(entry.amount)}`,
+      `/admin/students/${entry.studentId}`,
+    );
+  }
+  logListeners.forEach((l) => l());
+}
+
+function findPayment(id: number, course: string, month: string) {
+  const student = state.find((s) => s.id === id);
+  const payment = student?.enrollments.find((e) => e.course === course)?.payments.find((p) => p.month === month);
+  return { student, payment };
+}
+
 export const studentStore = {
   nextRegNo,
 
@@ -288,6 +350,7 @@ export const studentStore = {
       enrollments: classes.map(newEnrollment),
     };
     commit([...state, student]);
+    activityStore.add("STUDENT", `New student registered: ${student.name} (${student.regNo})`, `/admin/students/${student.id}`);
     return student;
   },
 
@@ -322,6 +385,8 @@ export const studentStore = {
   },
 
   markPaid(id: number, course: string, month: string, d: PaidDetails) {
+    const { student } = findPayment(id, course, month);
+    const recordedAt = new Date().toISOString();
     patchPayment(id, course, month, (p) => ({
       ...p,
       status: "PAID",
@@ -329,10 +394,42 @@ export const studentStore = {
       date: d.date,
       method: d.method,
       reference: d.reference || undefined,
+      recordedBy: actor,
+      recordedAt,
     }));
+    if (student) {
+      addLog({
+        action: "PAID",
+        studentId: student.id,
+        studentName: student.name,
+        regNo: student.regNo,
+        course,
+        month,
+        amount: d.amount,
+        method: d.method,
+        reference: d.reference || undefined,
+      });
+    }
   },
 
-  markUnpaid(id: number, course: string, month: string) {
+  // The original payment is kept in the payment log (with the reason), then the month goes back to unpaid.
+  markUnpaid(id: number, course: string, month: string, reason = "") {
+    const { student, payment } = findPayment(id, course, month);
+    if (student && payment && payment.status === "PAID") {
+      addLog({
+        action: "VOIDED",
+        studentId: student.id,
+        studentName: student.name,
+        regNo: student.regNo,
+        course,
+        month,
+        amount: payment.amount,
+        method: payment.method,
+        reference: payment.reference,
+        reason: reason.trim() || "No reason given",
+        originalBy: payment.recordedBy,
+      });
+    }
     patchPayment(id, course, month, (p) => ({ month: p.month, amount: p.amount, status: "UNPAID" }));
   },
 };
@@ -341,7 +438,11 @@ export function useStudents() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+export function usePaymentLog() {
+  return useSyncExternalStore(subscribeLog, getLogSnapshot, getLogSnapshot);
+}
 
 export function getStudents() {
   return state;
 }
+

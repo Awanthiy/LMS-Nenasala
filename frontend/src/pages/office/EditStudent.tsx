@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AdvancedStudentEditForm, { type StudentEditDraft } from "../../components/AdvancedStudentEditForm";
 import { CredentialsBox } from "../../components/StudentParts";
 import { GRADES, studentStore, useStudents } from "../../data/studentStore";
+import { activityStore } from "../../data/activityStore";
 
 type Update = Parameters<typeof studentStore.update>[1];
 
@@ -34,6 +35,7 @@ export default function OfficeEditStudent() {
   function save(data: StudentEditDraft, password: string) {
     studentStore.update(current.id, data as unknown as Update);
     if (password) {
+      activityStore.add("PASSWORD", `Password reset for student ${current.name} (${current.regNo})`, detail);
       setDone({ password });
       window.scrollTo({ top: 0 });
     } else {
@@ -90,3 +92,4 @@ export default function OfficeEditStudent() {
     </div>
   );
 }
+

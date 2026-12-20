@@ -16,9 +16,11 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
+import { setCurrentActor } from "../data/studentStore";
+import { setActor } from "../data/activityStore";
 
 interface NavItem {
   to: string;
@@ -104,6 +106,11 @@ export default function OfficeLayout() {
   const [notices, setNotices] = useState<Notice[]>(initialNotices);
 
   const unread = notices.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    setCurrentActor(user?.name ? `${user.name} (Office)` : "Office");
+    setActor(user?.name ?? "Office", "OFFICE");
+  }, [user?.name]);
 
   function markRead(id: number) {
     setNotices((list) => list.map((n) => (n.id === id ? { ...n, read: true } : n)));
@@ -405,5 +412,7 @@ export default function OfficeLayout() {
     </div>
   );
 }
+
+
 
 

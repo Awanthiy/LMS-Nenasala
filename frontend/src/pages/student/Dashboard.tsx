@@ -1,5 +1,13 @@
 ﻿import { Link } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, PlayCircle } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  GraduationCap,
+  PlayCircle,
+} from "lucide-react";
 import { ClassCard } from "../../components/ClassCard";
 import { MessagesPanel } from "../../components/MessagesPanel";
 import { useStudentContext } from "../../hooks/useStudentContext";
@@ -51,12 +59,19 @@ export default function StudentDashboard() {
     return sum + (p ? p.amount : 0);
   }, 0);
 
+  const chip =
+    "inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm";
+
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-5 sm:p-7">
+      <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-sky-50 p-6 sm:p-8">
         <HeroArt />
         <div className="relative max-w-2xl">
-          <h1 className="text-2xl font-bold sm:text-3xl">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-brand-700">
+            <CalendarDays size={15} />
+            {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-4xl">
             {greeting()}, {firstName}
           </h1>
 
@@ -77,6 +92,23 @@ export default function StudentDashboard() {
               <CheckCircle2 size={18} className="shrink-0" />
               All your subjects are open for {CURRENT_MONTH}.
             </p>
+          )}
+
+          {summary.total > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className={`${chip} border-amber-200`}>
+                <GraduationCap size={14} className="text-amber-500" />
+                Grade {student.grade}
+              </span>
+              <span className={`${chip} border-sky-200`}>
+                <BookOpen size={14} className="text-sky-500" />
+                {student.enrollments.length} {student.enrollments.length === 1 ? "subject" : "subjects"}
+              </span>
+              <span className={`${chip} border-emerald-200`}>
+                <CheckCircle2 size={14} className="text-emerald-500" />
+                {done.length} {done.length === 1 ? "lesson" : "lessons"} finished
+              </span>
+            </div>
           )}
 
           {next ? (
@@ -102,7 +134,7 @@ export default function StudentDashboard() {
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
         <section className="min-w-0">
           <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-bold">My subjects</h2>
+            <h2 className="text-lg font-bold">My classes</h2>
             <Link to="/student/classes" className="text-sm font-medium text-brand-700 hover:underline">
               See all
             </Link>

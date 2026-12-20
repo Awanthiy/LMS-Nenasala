@@ -1,7 +1,9 @@
-﻿import { Link } from "react-router-dom";
-import { ArrowRight, FilePenLine, Plus, Send } from "lucide-react";
+﻿import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen, CalendarDays, FilePenLine, Megaphone, Plus, Send, Users } from "lucide-react";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { GRADES, useStudents } from "../../data/studentStore";
+import { GRADES, fmtDateTime, useStudents } from "../../data/studentStore";
+import { useNotifications } from "../../data/notificationStore";
 import { useTeacherLessons } from "../../data/teacherLessonStore";
 import { useAssignments } from "../../data/assignmentStore";
 import { usePortal } from "../../data/portalStore";
@@ -14,6 +16,41 @@ const GRADE_STYLES = [
   { card: "border-violet-200 bg-violet-50", num: "text-violet-200", bar: "bg-violet-500" },
   { card: "border-orange-200 bg-orange-50", num: "text-orange-200", bar: "bg-orange-500" },
   { card: "border-teal-200 bg-teal-50", num: "text-teal-200", bar: "bg-teal-500" },
+];
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+
+const DUMMY_ADMIN_MESSAGES = [
+  {
+    id: 90001,
+    title: "Monthly staff meeting",
+    message: "The monthly staff meeting will be held this Saturday at 9.00 AM in the main hall. Please be on time.",
+    sentAt: hoursAgo(3),
+  },
+  {
+    id: 90002,
+    title: "Update student attendance",
+    message: "Please make sure attendance for all your classes is updated before the end of this week.",
+    sentAt: hoursAgo(27),
+  },
+  {
+    id: 90003,
+    title: "Term test papers",
+    message: "Term test papers must be submitted to the office by the 28th. Contact the office if you need printing help.",
+    sentAt: hoursAgo(72),
+  },
+  {
+    id: 90004,
+    title: "Holiday notice",
+    message: "The Nenasala will be closed on Poya day. Classes will resume on the following day as usual.",
+    sentAt: hoursAgo(120),
+  },
+  {
+    id: 90005,
+    title: "New lessons format",
+    message: "From next month, please add a short summary to every lesson you publish so students can review quickly.",
+    sentAt: hoursAgo(200),
+  },
 ];
 
 function greeting() {
@@ -47,6 +84,8 @@ export default function TeacherDashboard() {
   const all = useTeacherLessons();
   const assignments = useAssignments();
   const portal = usePortal();
+  const notifications = useNotifications();
+  const [showAllMessages, setShowAllMessages] = useState(false);
 
   const subject = teacher.classes[0] ?? "";
 
@@ -58,6 +97,18 @@ export default function TeacherDashboard() {
   const myStudents = students.filter(
     (s) => s.status === "ACTIVE" && s.enrollments.some((e) => e.course === subject)
   );
+
+  // Messages sent by the admin that are meant for teachers.
+  // Adjust the audience values below to match what your Admin Notifications page uses.
+  const realAdminMessages = notifications.filter((m) => {
+    if (m.sender !== "ADMIN") return false;
+    const audience = String(m.audience);
+    if (audience === "TEACHERS" || audience === "ALL") return true;
+    return Boolean(m.course) && teacher.classes.includes(m.course as string);
+  });
+  // Dummy data: shown only while there are no real admin messages. Delete DUMMY_ADMIN_MESSAGES when done testing.
+  const adminMessages = realAdminMessages.length > 0 ? realAdminMessages : DUMMY_ADMIN_MESSAGES;
+  const visibleMessages = showAllMessages ? adminMessages : adminMessages.slice(0, 3);
 
   function gradeInfo(g: number) {
     const list = myStudents.filter((s) => s.grade === g);
@@ -91,13 +142,32 @@ export default function TeacherDashboard() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-5 sm:p-7">
+      <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-sky-50 p-6 sm:p-8">
         <HeroArt />
         <div className="relative max-w-2xl">
-          <h1 className="text-2xl font-bold sm:text-3xl">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-brand-700">
+            <CalendarDays size={15} />
+            {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-4xl">
             {greeting()}, {teacher.name.split(" ")[0]}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{subject} teacher</p>
+          <p className="mt-1 text-sm text-slate-600">{subject} teacher &middot; Nenasala</p>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
+              <Users size={14} className="text-sky-500" />
+              {myStudents.length} {myStudents.length === 1 ? "student" : "students"}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
+              <BookOpen size={14} className="text-emerald-500" />
+              {published.length} lessons published
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
+              <FilePenLine size={14} className="text-amber-500" />
+              {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -110,7 +180,7 @@ export default function TeacherDashboard() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {GRADES.map((g, i) => {
               const { count, waiting, percent } = gradeInfo(g);
               const style = GRADE_STYLES[i % GRADE_STYLES.length];
@@ -210,24 +280,33 @@ export default function TeacherDashboard() {
 
           <section>
             <div className="mb-1 flex items-baseline justify-between gap-3">
-              <h2 className="text-lg font-bold">My students</h2>
-              <Link to="/teacher/students" className="text-sm font-medium text-brand-700 hover:underline">
-                See all
-              </Link>
+              <h2 className="text-lg font-bold">Messages from admin</h2>
+              {adminMessages.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllMessages((v) => !v)}
+                  className="text-sm font-medium text-brand-700 hover:underline"
+                >
+                  {showAllMessages ? "Show less" : "See all"}
+                </button>
+              )}
             </div>
-            {myStudents.length === 0 ? (
-              <p className="text-sm text-slate-500">No students yet.</p>
+            {adminMessages.length === 0 ? (
+              <p className="text-sm text-slate-500">No messages from the admin yet.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {myStudents.slice(0, 3).map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 py-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
-                      {s.name.charAt(0)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{s.name}</span>
-                      <span className="block truncate text-xs text-slate-500">Grade {s.grade}</span>
-                    </span>
+              <ul className="mt-2 space-y-3">
+                {visibleMessages.map((m) => (
+                  <li key={m.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                        <Megaphone size={16} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-semibold">{m.title}</h3>
+                        <p className="mt-0.5 whitespace-pre-line text-sm text-slate-600">{m.message}</p>
+                        <p className="mt-1.5 text-xs text-slate-400">{fmtDateTime(m.sentAt)}</p>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>

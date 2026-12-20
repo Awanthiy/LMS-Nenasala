@@ -1,5 +1,5 @@
 ﻿import { Link } from "react-router-dom";
-import { ArrowRight, Lock, Unlock } from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import { CURRENT_MONTH, type Student } from "../data/studentStore";
 import { isOpen, openLessons } from "../data/portalStore";
 import { SubjectArt, themeFor } from "./SubjectArt";
@@ -25,7 +25,7 @@ export function ClassCard({
   return (
     <Link
       to={`/student/classes/${encodeURIComponent(course)}`}
-      className={`group relative block overflow-hidden rounded-3xl border p-5 transition hover:-translate-y-0.5 hover:shadow-md ${theme.card}`}
+      className={`relative block overflow-hidden rounded-3xl border p-5 transition hover:-translate-y-0.5 hover:shadow-md ${theme.card}`}
     >
       <SubjectArt course={course} className="pointer-events-none absolute -right-3 -top-1 h-28 w-36 sm:h-32 sm:w-44" />
 
@@ -48,10 +48,9 @@ export function ClassCard({
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/70">
           <div className={`h-full rounded-full transition-all ${theme.bar}`} style={{ width: `${percent}%` }} />
         </div>
-        <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
-          <span>{open.length === 0 ? "No lessons open yet" : `${doneCount} of ${open.length} lessons done`}</span>
-          <ArrowRight size={16} className="transition group-hover:translate-x-0.5" />
-        </div>
+        <p className="mt-2 text-xs text-slate-600">
+          {open.length === 0 ? "No lessons open yet" : `${doneCount} of ${open.length} lessons done`}
+        </p>
 
         {showMonths && enrollment && (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -75,5 +74,3 @@ export function ClassCard({
     </Link>
   );
 }
-
-

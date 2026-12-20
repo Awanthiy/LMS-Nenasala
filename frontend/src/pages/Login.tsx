@@ -11,6 +11,7 @@ const roleLabels: Record<string, string> = {
   student: "Student",
   teacher: "Teacher",
   admin: "Admin",
+  office: "Office Staff",
 };
 
 function readRememberedUsername() {
@@ -174,5 +175,6 @@ export default function Login() {
     </div>
   );
 }
+
 
 

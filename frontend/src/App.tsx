@@ -2,7 +2,9 @@
 import { useAuth } from "./hooks/useAuth";
 import { roleHome } from "./api/auth.api";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
+
 import Login from "./pages/Login";
+
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminSettings from "./pages/admin/Settings";
@@ -14,6 +16,7 @@ import AdminTeacherDetail from "./pages/admin/TeacherDetail";
 import AdminCourses from "./pages/admin/Courses";
 import AdminCourseDetail from "./pages/admin/CourseDetail";
 import AdminPayments from "./pages/admin/Payments";
+
 import TeacherDashboard from "./pages/teacher/Dashboard";
 import TeacherLayout from "./layouts/TeacherLayout";
 import TeacherSubjects from "./pages/teacher/Subjects";
@@ -24,6 +27,7 @@ import TeacherAssignmentDetail from "./pages/teacher/AssignmentDetail";
 import TeacherMessages from "./pages/teacher/Messages";
 import TeacherProfile from "./pages/teacher/Profile";
 import TeacherStudents from "./pages/teacher/Students";
+
 import StudentDashboard from "./pages/student/Dashboard";
 import StudentLayout from "./layouts/StudentLayout";
 import StudentClasses from "./pages/student/Classes";
@@ -32,17 +36,32 @@ import StudentLesson from "./pages/student/Lesson";
 import StudentProfile from "./pages/student/Profile";
 import StudentMessages from "./pages/student/Messages";
 
+import OfficeLayout from "./layouts/OfficeLayout";
+import OfficeDashboard from "./pages/office/OfficeDashboard";import OfficeStudents from "./pages/office/OfficeStudents";
+import OfficeClasses from "./pages/office/OfficeClasses";
+import OfficePayments from "./pages/office/OfficePayments";
+import OfficeStudentDetails from "./pages/office/OfficeStudentDetails";
+
 function HomeGate() {
   const { user } = useAuth();
-  if (user) return <Navigate to={roleHome[user.role]} replace />;
+
+  if (user) {
+    return <Navigate to={roleHome[user.role]} replace />;
+  }
+
   return <Navigate to="/login" replace />;
 }
 
 export default function App() {
   return (
     <Routes>
+
       <Route path="/" element={<HomeGate />} />
+
       <Route path="/login" element={<Login />} />
+
+
+      {/* ==================== ADMIN ==================== */}
 
       <Route
         path="/admin"
@@ -64,29 +83,104 @@ export default function App() {
         <Route path="settings" element={<AdminSettings />} />
       </Route>
 
-      <Route path="/teacher" element={<ProtectedRoute role="TEACHER"><TeacherLayout /></ProtectedRoute>}>
+
+      {/* ==================== TEACHER ==================== */}
+
+      <Route
+        path="/teacher"
+        element={
+          <ProtectedRoute role="TEACHER">
+            <TeacherLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<TeacherDashboard />} />
         <Route path="subjects" element={<TeacherSubjects />} />
-        <Route path="subjects/:course" element={<TeacherSubjectDetail />} />
-        <Route path="subjects/:course/lessons/new" element={<TeacherLessonEditor />} />
-        <Route path="subjects/:course/lessons/:id" element={<TeacherLessonEditor />} />
+        <Route
+          path="subjects/:course"
+          element={<TeacherSubjectDetail />}
+        />
+        <Route
+          path="subjects/:course/lessons/new"
+          element={<TeacherLessonEditor />}
+        />
+        <Route
+          path="subjects/:course/lessons/:id"
+          element={<TeacherLessonEditor />}
+        />
         <Route path="assignments" element={<TeacherAssignments />} />
-        <Route path="assignments/:id" element={<TeacherAssignmentDetail />} />
+        <Route
+          path="assignments/:id"
+          element={<TeacherAssignmentDetail />}
+        />
         <Route path="students" element={<TeacherStudents />} />
         <Route path="messages" element={<TeacherMessages />} />
         <Route path="profile" element={<TeacherProfile />} />
       </Route>
-      <Route path="/student" element={<ProtectedRoute role="STUDENT"><StudentLayout /></ProtectedRoute>}>
+
+
+      {/* ==================== STUDENT ==================== */}
+
+      <Route
+        path="/student"
+        element={
+          <ProtectedRoute role="STUDENT">
+            <StudentLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<StudentDashboard />} />
         <Route path="classes" element={<StudentClasses />} />
-        <Route path="classes/:course" element={<StudentClassDetail />} />
-        <Route path="lessons/:id" element={<StudentLesson />} />
+        <Route
+          path="classes/:course"
+          element={<StudentClassDetail />}
+        />
+        <Route
+          path="lessons/:id"
+          element={<StudentLesson />}
+        />
         <Route path="messages" element={<StudentMessages />} />
-        <Route path="fees" element={<Navigate to="/student/profile" replace />} />
+        <Route
+          path="fees"
+          element={<Navigate to="/student/profile" replace />}
+        />
         <Route path="profile" element={<StudentProfile />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+
+      {/* ==================== OFFICE STAFF ==================== */}
+
+      <Route
+        path="/office"
+        element={
+          <ProtectedRoute role="OFFICE">
+            <OfficeLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<OfficeDashboard />} />      <Route path="students" element={<OfficeStudents />} />
+      <Route path="students/:id" element={<OfficeStudentDetails />} />
+          <Route path="classes" element={<OfficeClasses />} />
+          <Route path="payments" element={<OfficePayments />} />
+      </Route>
+
+
+      {/* ==================== FALLBACK ==================== */}
+
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
+
     </Routes>
   );
 }
+
+
+
+
+
+
+
+
+

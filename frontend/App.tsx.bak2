@@ -1,4 +1,8 @@
-﻿import AdminAddTeacher from "./pages/admin/AddTeacher";
+﻿import AdminEditCourse from "./pages/admin/EditCourse";
+import AdminAddCourse from "./pages/admin/AddCourse";
+import AdminEditStudent from "./pages/admin/EditStudent";
+import AdminEditTeacher from "./pages/admin/EditTeacher";
+import AdminAddTeacher from "./pages/admin/AddTeacher";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { roleHome } from "./api/auth.api";
@@ -76,11 +80,15 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="students" element={<AdminStudents />} />
         <Route path="students/new" element={<AdminAddStudent />} />
+        <Route path="students/:id/edit" element={<AdminEditStudent />} />
         <Route path="students/:id" element={<AdminStudentDetail />} />
         <Route path="teachers" element={<AdminTeachers />} />
         <Route path="teachers/new" element={<AdminAddTeacher />} />
+        <Route path="teachers/:id/edit" element={<AdminEditTeacher />} />
         <Route path="teachers/:id" element={<AdminTeacherDetail />} />
         <Route path="courses" element={<AdminCourses />} />
+        <Route path="courses/new" element={<AdminAddCourse />} />
+        <Route path="courses/:id/edit" element={<AdminEditCourse />} />
         <Route path="courses/:id" element={<AdminCourseDetail />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="notifications" element={<AdminNotifications />} />

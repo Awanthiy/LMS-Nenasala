@@ -1,4 +1,8 @@
-﻿import AdminEditCourse from "./pages/admin/EditCourse";
+﻿import OfficeSettings from "./pages/office/OfficeSettings";
+import OfficeAddStudent from "./pages/office/OfficeAddStudent";
+import OfficeClassDetail from "./pages/office/OfficeClassDetail";
+import OfficeEditStudent from "./pages/office/EditStudent";
+import AdminEditCourse from "./pages/admin/EditCourse";
 import AdminAddCourse from "./pages/admin/AddCourse";
 import AdminEditStudent from "./pages/admin/EditStudent";
 import AdminEditTeacher from "./pages/admin/EditTeacher";
@@ -171,9 +175,13 @@ export default function App() {
         }
       >
         <Route index element={<OfficeDashboard />} />      <Route path="students" element={<OfficeStudents />} />
+      <Route path="students/new" element={<OfficeAddStudent />} />
       <Route path="students/:id" element={<OfficeStudentDetails />} />
+        <Route path="students/:id/edit" element={<OfficeEditStudent />} />
           <Route path="classes" element={<OfficeClasses />} />
+          <Route path="classes/:id" element={<OfficeClassDetail />} />
           <Route path="payments" element={<OfficePayments />} />
+          <Route path="settings" element={<OfficeSettings />} />
       </Route>
 
 
@@ -187,6 +195,10 @@ export default function App() {
     </Routes>
   );
 }
+
+
+
+
 
 
 

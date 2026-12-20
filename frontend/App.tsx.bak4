@@ -1,4 +1,8 @@
-﻿import AdminEditStudent from "./pages/admin/EditStudent";
+﻿import OfficeClassDetail from "./pages/office/OfficeClassDetail";
+import OfficeEditStudent from "./pages/office/EditStudent";
+import AdminEditCourse from "./pages/admin/EditCourse";
+import AdminAddCourse from "./pages/admin/AddCourse";
+import AdminEditStudent from "./pages/admin/EditStudent";
 import AdminEditTeacher from "./pages/admin/EditTeacher";
 import AdminAddTeacher from "./pages/admin/AddTeacher";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -85,6 +89,8 @@ export default function App() {
         <Route path="teachers/:id/edit" element={<AdminEditTeacher />} />
         <Route path="teachers/:id" element={<AdminTeacherDetail />} />
         <Route path="courses" element={<AdminCourses />} />
+        <Route path="courses/new" element={<AdminAddCourse />} />
+        <Route path="courses/:id/edit" element={<AdminEditCourse />} />
         <Route path="courses/:id" element={<AdminCourseDetail />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="notifications" element={<AdminNotifications />} />
@@ -168,7 +174,9 @@ export default function App() {
       >
         <Route index element={<OfficeDashboard />} />      <Route path="students" element={<OfficeStudents />} />
       <Route path="students/:id" element={<OfficeStudentDetails />} />
+        <Route path="students/:id/edit" element={<OfficeEditStudent />} />
           <Route path="classes" element={<OfficeClasses />} />
+          <Route path="classes/:id" element={<OfficeClassDetail />} />
           <Route path="payments" element={<OfficePayments />} />
       </Route>
 

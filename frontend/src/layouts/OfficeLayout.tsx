@@ -1,18 +1,22 @@
-﻿import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+﻿import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
   Wallet,
   BookOpen,
   Bell,
+  BellOff,
+  CheckCheck,
   LogOut,
   Menu,
   X,
   ChevronDown,
+  Search,
+  Settings,
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
 
@@ -45,37 +49,69 @@ const mainItems: NavItem[] = [
     label: "Classes",
     icon: BookOpen,
   },
+  {
+    to: "/office/settings",
+    label: "Settings",
+    icon: Settings,
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* Notifications (sample data only. Real data will come from the API)  */
+/* ------------------------------------------------------------------ */
+
+type Tone = "green" | "brand" | "rose" | "violet";
+
+interface Notice {
+  id: number;
+  icon: LucideIcon;
+  tone: Tone;
+  text: string;
+  time: string;
+  read: boolean;
+}
+
+const toneClass: Record<Tone, string> = {
+  green: "bg-green-50 text-green-700",
+  brand: "bg-brand-50 text-brand-700",
+  rose: "bg-rose-50 text-rose-700",
+  violet: "bg-violet-50 text-violet-700",
+};
+
+const initialNotices: Notice[] = [
+  { id: 1, icon: Wallet, tone: "rose", text: "5 students have unpaid fees this month", time: "10 min ago", read: false },
+  { id: 2, icon: UserPlus, tone: "brand", text: "New student added: Hansini Rathnayake", time: "Yesterday", read: false },
+  { id: 3, icon: Wallet, tone: "green", text: "Payment recorded for Nethmi Silva", time: "2 hours ago", read: false },
+  { id: 4, icon: BookOpen, tone: "violet", text: "New class created: Science Grade 10", time: "2 days ago", read: true },
 ];
 
 export default function OfficeLayout() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
+
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault();
+    const q = search.trim();
+    navigate(q ? `/office/students?q=${encodeURIComponent(q)}` : "/office/students");
+    setOpen(false);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notices, setNotices] = useState<Notice[]>(initialNotices);
 
-  function getPageTitle() {
-    if (pathname === "/office" || pathname === "/office/") {
-      return "Dashboard";
-    }
+  const unread = notices.filter((n) => !n.read).length;
 
-    if (pathname.startsWith("/office/students")) {
-      return "Students";
-    }
-
-    if (pathname.startsWith("/office/payments")) {
-      return "Payments";
-    }
-
-    if (pathname.startsWith("/office/classes")) {
-      return "Classes";
-    }
-
-    return "Office";
+  function markRead(id: number) {
+    setNotices((list) => list.map((n) => (n.id === id ? { ...n, read: true } : n)));
   }
 
-  const title = getPageTitle();
+  function markAllRead() {
+    setNotices((list) => list.map((n) => ({ ...n, read: true })));
+  }
   const initial =
     user?.name?.charAt(0).toUpperCase() ?? "O";
 
@@ -88,18 +124,6 @@ export default function OfficeLayout() {
           alt="Nenasala"
           className="h-11 w-auto max-w-full shrink-0 object-contain"
         />
-      </div>
-
-      <div className="border-b border-slate-100 px-4 py-3">
-        <div className="rounded-xl bg-brand-50 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-600">
-            Portal
-          </p>
-
-          <p className="mt-0.5 text-sm font-semibold text-brand-800">
-            Office Staff
-          </p>
-        </div>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4">
@@ -128,18 +152,6 @@ export default function OfficeLayout() {
 
         </div>
       </nav>
-
-      <div className="border-t border-slate-200 p-3">
-
-        <button
-          onClick={logout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"
-        >
-          <LogOut size={18} strokeWidth={1.75} />
-          Log out
-        </button>
-
-      </div>
     </div>
   );
 
@@ -182,26 +194,136 @@ export default function OfficeLayout() {
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
 
-            <h1 className="truncate text-lg font-semibold text-slate-900">
-              {title}
-            </h1>
+            <form onSubmit={onSearch} role="search" className="relative min-w-0 flex-1 sm:max-w-md">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search students by name or reg. no"
+                aria-label="Search students"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100"
+              />
+            </form>
 
             <div className="ml-auto flex items-center gap-2">
 
-              <button
-                onClick={() => navigate("/office/notifications")}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                aria-label="Notifications"
-              >
-                <Bell size={19} />
-              </button>
+              {/* Notifications dropdown */}
+              <div className="relative">
+
+                <button
+                  onClick={() => {
+                    setBellOpen((b) => !b);
+                    setMenuOpen(false);
+                  }}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                  aria-label="Notifications"
+                  aria-expanded={bellOpen}
+                >
+                  <Bell size={19} />
+                  {unread > 0 && (
+                    <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white">
+                      {unread}
+                    </span>
+                  )}
+                </button>
+
+                {bellOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setBellOpen(false)}
+                    />
+
+                    <div className="fixed left-3 right-3 top-[76px] z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
+
+                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <p className="text-sm font-semibold text-slate-900">
+                          Notifications
+                          {unread > 0 && (
+                            <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">
+                              {unread} new
+                            </span>
+                          )}
+                        </p>
+
+                        {unread > 0 && (
+                          <button
+                            onClick={markAllRead}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline"
+                          >
+                            <CheckCheck size={14} />
+                            Mark all as read
+                          </button>
+                        )}
+                      </div>
+
+                      {notices.length === 0 ? (
+                        <div className="flex flex-col items-center px-6 py-10 text-center">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                            <BellOff size={20} />
+                          </div>
+                          <p className="mt-3 text-sm font-medium text-slate-700">
+                            No notifications
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            You&apos;re all caught up.
+                          </p>
+                        </div>
+                      ) : (
+                        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+                          {notices.map(({ id, icon: Icon, tone, text, time, read }) => (
+                            <li key={id}>
+                              <button
+                                onClick={() => markRead(id)}
+                                className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${
+                                  read ? "" : "bg-brand-50/40"
+                                }`}
+                              >
+                                <div
+                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneClass[tone]}`}
+                                >
+                                  <Icon size={17} />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <p
+                                    className={`text-sm ${
+                                      read ? "text-slate-600" : "font-medium text-slate-900"
+                                    }`}
+                                  >
+                                    {text}
+                                  </p>
+                                  <p className="mt-0.5 text-xs text-slate-400">{time}</p>
+                                </div>
+
+                                {!read && (
+                                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" />
+                                )}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                    </div>
+                  </>
+                )}
+
+              </div>
 
               <div className="hidden h-7 w-px bg-slate-200 sm:block" />
 
               <div className="relative">
 
                 <button
-                  onClick={() => setMenuOpen((m) => !m)}
+                  onClick={() => {
+                    setMenuOpen((m) => !m);
+                    setBellOpen(false);
+                  }}
                   className="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-slate-100 sm:pr-2"
                 >
 
@@ -283,4 +405,5 @@ export default function OfficeLayout() {
     </div>
   );
 }
+
 

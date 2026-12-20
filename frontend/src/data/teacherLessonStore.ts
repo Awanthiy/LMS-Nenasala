@@ -3,11 +3,13 @@ import { MONTHS } from "./studentStore";
 import { lessons as sharedLessons, type Lesson, type LessonNote, type LessonVideo } from "./portalStore";
 
 export interface TeacherLesson extends Lesson {
+  grade: number;
   published: boolean;
   seq: number;
 }
 
 export interface LessonInput {
+  grade: number;
   course: string;
   month: string;
   title: string;
@@ -23,7 +25,7 @@ function clone<T>(value: T): T {
 
 // Sample data: every lesson students already see is published, plus one draft.
 const initial: TeacherLesson[] = [
-  ...sharedLessons.map((l, i) => ({ ...clone(l), published: true, seq: i + 1 })),
+  ...sharedLessons.map((l, i) => ({ ...clone(l), published: true, seq: i + 1, grade: 8 })),
   {
     id: 1001,
     course: "Science",
@@ -36,6 +38,7 @@ const initial: TeacherLesson[] = [
     notes: [],
     published: false,
     seq: 1001,
+    grade: 8,
   },
 ];
 

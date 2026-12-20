@@ -1,18 +1,19 @@
 ﻿import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, ClipboardCheck, FilePenLine, AlertCircle } from "lucide-react";
+import { ArrowRight, ClipboardCheck, FilePenLine, FilePlus, Plus, Send } from "lucide-react";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
 import { GRADES, useStudents } from "../../data/studentStore";
 import { useTeacherLessons } from "../../data/teacherLessonStore";
 import { toMarkCount, useAssignments } from "../../data/assignmentStore";
+import { usePortal } from "../../data/portalStore";
 
 const GRADE_STYLES = [
-  { card: "border-sky-200 bg-sky-50", num: "text-sky-200" },
-  { card: "border-emerald-200 bg-emerald-50", num: "text-emerald-200" },
-  { card: "border-amber-200 bg-amber-50", num: "text-amber-200" },
-  { card: "border-rose-200 bg-rose-50", num: "text-rose-200" },
-  { card: "border-violet-200 bg-violet-50", num: "text-violet-200" },
-  { card: "border-orange-200 bg-orange-50", num: "text-orange-200" },
-  { card: "border-teal-200 bg-teal-50", num: "text-teal-200" },
+  { card: "border-sky-200 bg-sky-50", num: "text-sky-200", bar: "bg-sky-500" },
+  { card: "border-emerald-200 bg-emerald-50", num: "text-emerald-200", bar: "bg-emerald-500" },
+  { card: "border-amber-200 bg-amber-50", num: "text-amber-200", bar: "bg-amber-500" },
+  { card: "border-rose-200 bg-rose-50", num: "text-rose-200", bar: "bg-rose-500" },
+  { card: "border-violet-200 bg-violet-50", num: "text-violet-200", bar: "bg-violet-500" },
+  { card: "border-orange-200 bg-orange-50", num: "text-orange-200", bar: "bg-orange-500" },
+  { card: "border-teal-200 bg-teal-50", num: "text-teal-200", bar: "bg-teal-500" },
 ];
 
 function greeting() {
@@ -45,12 +46,14 @@ export default function TeacherDashboard() {
   const students = useStudents();
   const all = useTeacherLessons();
   const assignments = useAssignments();
+  const portal = usePortal();
 
   const subject = teacher.classes[0] ?? "";
 
   const mine = all.filter((l) => l.course === subject);
   const published = mine.filter((l) => l.published);
   const drafts = mine.filter((l) => !l.published);
+  const publishedIds = published.map((l) => l.id);
   const toMark = subject ? toMarkCount(assignments, [subject]) : 0;
 
   const myStudents = students.filter(
@@ -66,7 +69,15 @@ export default function TeacherDashboard() {
           sum + a.submissions.filter((sub) => sub.status === "SUBMITTED" && list.some((s) => s.id === sub.studentId)).length,
         0
       );
-    return { count: list.length, waiting };
+    let percent = 0;
+    if (list.length > 0 && publishedIds.length > 0) {
+      const doneTotal = list.reduce(
+        (sum, s) => sum + (portal.done[s.id] ?? []).filter((id) => publishedIds.includes(id)).length,
+        0
+      );
+      percent = Math.round((doneTotal / (list.length * publishedIds.length)) * 100);
+    }
+    return { count: list.length, waiting, percent };
   }
 
   if (!subject) {
@@ -77,44 +88,17 @@ export default function TeacherDashboard() {
     );
   }
 
+  const action = "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition";
+
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-4 sm:p-5">
+      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-5 sm:p-7">
         <HeroArt />
         <div className="relative max-w-2xl">
           <h1 className="text-2xl font-bold sm:text-3xl">
             {greeting()}, {teacher.name.split(" ")[0]}
           </h1>
-
-          {toMark > 0 ? (
-            <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
-              <span>
-                {toMark} {toMark === 1 ? "submission is" : "submissions are"} waiting to be marked in your {subject} classes.
-              </span>
-            </p>
-          ) : (
-            <p className="mt-1.5 flex items-center gap-2 text-sm text-green-800">
-              <CheckCircle2 size={18} className="shrink-0" />
-              Everything is marked. Great work!
-            </p>
-          )}
-
-          {toMark > 0 && (
-            <Link
-              to="/teacher/assignments"
-              className="mt-3 inline-flex max-w-full items-center gap-3 rounded-2xl bg-brand-600 px-5 py-3 text-white shadow-sm transition hover:bg-brand-700"
-            >
-              <ClipboardCheck size={22} className="shrink-0" />
-              <span className="min-w-0 text-left leading-tight">
-                <span className="block text-xs text-white/80">Start marking</span>
-                <span className="block truncate text-sm font-semibold">
-                  {toMark} {toMark === 1 ? "submission" : "submissions"} &middot; {subject}
-                </span>
-              </span>
-              <ArrowRight size={18} className="shrink-0" />
-            </Link>
-          )}
+          <p className="mt-1 text-sm text-slate-600">{subject} teacher</p>
         </div>
       </section>
 
@@ -127,15 +111,15 @@ export default function TeacherDashboard() {
             </span>
           </div>
 
-          <div className="grid max-w-5xl grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
             {GRADES.map((g, i) => {
-              const { count, waiting } = gradeInfo(g);
+              const { count, waiting, percent } = gradeInfo(g);
               const style = GRADE_STYLES[i % GRADE_STYLES.length];
               return (
                 <Link
                   key={g}
-                  to={`/teacher/subjects/${encodeURIComponent(subject)}`}
-                  className={`group relative flex min-h-[150px] flex-col justify-end overflow-hidden rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${style.card} ${
+                  to={`/teacher/subjects?grade=${g}`}
+                  className={`group relative flex min-h-[170px] flex-col justify-end overflow-hidden rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${style.card} ${
                     count === 0 ? "opacity-70" : ""
                   }`}
                 >
@@ -155,6 +139,14 @@ export default function TeacherDashboard() {
                     <p className="text-sm text-slate-600">
                       {count === 0 ? "No students yet" : `${count} ${count === 1 ? "student" : "students"}`}
                     </p>
+                    {count > 0 && (
+                      <div className="mt-2">
+                        <div className="h-2 overflow-hidden rounded-full bg-white/80">
+                          <div className={`h-full rounded-full ${style.bar}`} style={{ width: `${percent}%` }} />
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-600">{percent}% lessons finished</p>
+                      </div>
+                    )}
                     <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
                       Manage lessons
                       <ArrowRight size={14} className="transition group-hover:translate-x-0.5" />
@@ -166,7 +158,46 @@ export default function TeacherDashboard() {
           </div>
         </section>
 
-        <aside className="min-w-0 space-y-6 lg:border-l lg:border-slate-200 lg:pl-8">
+        <aside className="min-w-0 space-y-7 lg:border-l lg:border-slate-200 lg:pl-8">
+          <section>
+            <h2 className="mb-3 text-lg font-bold">Quick actions</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                to={`/teacher/subjects/${encodeURIComponent(subject)}/lessons/new`}
+                className={`${action} bg-brand-600 text-white hover:bg-brand-700`}
+              >
+                <Plus size={18} className="shrink-0" />
+                Add lesson
+              </Link>
+              <Link
+                to="/teacher/assignments"
+                className={`${action} border border-slate-200 bg-white text-slate-800 hover:border-brand-300 hover:bg-brand-50`}
+              >
+                <FilePlus size={18} className="shrink-0 text-brand-600" />
+                New assignment
+              </Link>
+              <Link
+                to="/teacher/messages"
+                className={`${action} border border-slate-200 bg-white text-slate-800 hover:border-brand-300 hover:bg-brand-50`}
+              >
+                <Send size={18} className="shrink-0 text-brand-600" />
+                Send message
+              </Link>
+              <Link
+                to="/teacher/assignments"
+                className={`${action} border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
+              >
+                <ClipboardCheck size={18} className="shrink-0" />
+                <span className="min-w-0 flex-1">Mark work</span>
+                {toMark > 0 && (
+                  <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-semibold leading-4 text-white">
+                    {toMark}
+                  </span>
+                )}
+              </Link>
+            </div>
+          </section>
+
           <section>
             <h2 className="mb-1 text-lg font-bold">Drafts to finish</h2>
             {drafts.length === 0 ? (
@@ -198,12 +229,17 @@ export default function TeacherDashboard() {
           </section>
 
           <section>
-            <h2 className="mb-1 text-lg font-bold">My students</h2>
+            <div className="mb-1 flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-bold">My students</h2>
+              <Link to="/teacher/students" className="text-sm font-medium text-brand-700 hover:underline">
+                See all
+              </Link>
+            </div>
             {myStudents.length === 0 ? (
               <p className="text-sm text-slate-500">No students yet.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {myStudents.slice(0, 6).map((s) => (
+                {myStudents.slice(0, 3).map((s) => (
                   <li key={s.id} className="flex items-center gap-3 py-2.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
                       {s.name.charAt(0)}
@@ -216,7 +252,6 @@ export default function TeacherDashboard() {
                 ))}
               </ul>
             )}
-            {myStudents.length > 6 && <p className="mt-2 text-xs text-slate-500">and {myStudents.length - 6} more</p>}
           </section>
         </aside>
       </div>

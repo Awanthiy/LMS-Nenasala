@@ -1,5 +1,5 @@
 ﻿import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Home, ClipboardCheck, Users, Bell, LogOut, type LucideIcon } from "lucide-react";
+import { Home, BookOpen, ClipboardCheck, Users, Bell, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
 import { ProfileMenu } from "../components/ProfileMenu";
@@ -15,6 +15,7 @@ interface Item {
 
 const items: Item[] = [
   { to: "/teacher", label: "Home", icon: Home, end: true },
+  { to: "/teacher/subjects", label: "Lessons", icon: BookOpen },
   { to: "/teacher/assignments", label: "Assignments", icon: ClipboardCheck },
   { to: "/teacher/students", label: "Students", icon: Users },
   { to: "/teacher/messages", label: "Messages", icon: Bell },
@@ -56,7 +57,7 @@ export default function TeacherLayout() {
 
   // Home stays highlighted while the teacher is inside the lesson pages.
   function isActiveTab(item: Item, routerActive: boolean) {
-    if (item.to === "/teacher") return pathname === "/teacher" || pathname.startsWith("/teacher/subjects");
+    if (item.to === "/teacher") return pathname === "/teacher";
     return routerActive;
   }
 
@@ -116,7 +117,7 @@ export default function TeacherLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Main"
       >
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {items.map((item) => {
             const { to, label, icon: Icon, end } = item;
             const badge = badgeFor(label);

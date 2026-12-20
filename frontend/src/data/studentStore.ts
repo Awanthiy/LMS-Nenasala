@@ -82,7 +82,7 @@ const BATCH = "2027-A";
 export const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027"];
 export const CURRENT_MONTH = MONTHS[2];
 
-export const GRADES = [5, 6, 7, 8, 9, 10, 11];
+export const GRADES = [6, 7, 8, 9, 10, 11];
 
 // Sample grades. Real grades will come from the API later.
 const GRADE_BY_ID: Record<number, number> = { 1: 8, 2: 8, 3: 9, 4: 7, 5: 10, 6: 6, 7: 9, 8: 11 };

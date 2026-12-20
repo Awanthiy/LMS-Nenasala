@@ -6,6 +6,7 @@ export type SubmissionStatus = "SUBMITTED" | "GRADED" | "RETURNED";
 export interface SubmissionFile {
   name: string;
   kind: "image" | "pdf";
+  url?: string;
 }
 
 export interface Submission {
@@ -20,6 +21,8 @@ export interface Submission {
 }
 
 export interface Assignment {
+  attachment?: { name: string; url: string; size: number };
+  grade?: number;
   id: number;
   course: string;
   month: string;
@@ -33,6 +36,8 @@ export interface Assignment {
 }
 
 export interface AssignmentInput {
+  attachment?: { name: string; url: string; size: number };
+  grade?: number;
   course: string;
   month: string;
   title: string;
@@ -248,6 +253,25 @@ export const assignmentStore = {
 
   remove(id: number) {
     commit(state.filter((a) => a.id !== id));
+  },
+
+  submit(id: number, studentId: number, files: SubmissionFile[], note: string) {
+    patch(id, (a) => {
+      const entry: Submission = {
+        studentId,
+        files,
+        note,
+        submittedAt: new Date().toISOString(),
+        status: "SUBMITTED",
+      };
+      const exists = a.submissions.some((s) => s.studentId === studentId);
+      return {
+        ...a,
+        submissions: exists
+          ? a.submissions.map((s) => (s.studentId === studentId ? entry : s))
+          : [...a.submissions, entry],
+      };
+    });
   },
 
   mark(id: number, studentId: number, marks: number, comment: string) {

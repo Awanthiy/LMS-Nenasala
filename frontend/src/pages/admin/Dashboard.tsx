@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -8,10 +8,12 @@ import {
   UserPlus,
   Bell,
   Check,
+  CheckCircle2,
+  AlertTriangle,
+  Layers,
   RefreshCw,
   FileText,
   ArrowUpRight,
-  ArrowDownRight,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -19,17 +21,27 @@ import { StatCard } from "../../components/StatCard";
 import { DonutChart } from "../../components/DonutChart";
 
 // Sample data only. Real data will come from the API later.
+// Set to false once the dashboard is connected to real data to hide the "Sample data" badge.
+const IS_SAMPLE_DATA = true;
+
 const TOTAL_STUDENTS = 128;
 const BASE_PAID = 105;
 const BASE_UNPAID = TOTAL_STUDENTS - BASE_PAID;
 const MONTHLY_FEE = 5000;
 
-const initialUnpaid = [
-  { name: "Kavindu Perera", regNo: "NNS-2027-0012", course: "Science" },
-  { name: "Nethmi Silva", regNo: "NNS-2027-0019", course: "Science" },
-  { name: "Sahan Fernando", regNo: "NNS-2027-0024", course: "Tamil" },
-  { name: "Dilini Jayasinghe", regNo: "NNS-2027-0031", course: "Tamil" },
-  { name: "Ravindu Kumara", regNo: "NNS-2027-0047", course: "English" },
+interface UnpaidStudent {
+  name: string;
+  regNo: string;
+  course: string;
+  months: number; // how many months are unpaid
+}
+
+const initialUnpaid: UnpaidStudent[] = [
+  { name: "Kavindu Perera", regNo: "NNS-2027-0012", course: "Science", months: 1 },
+  { name: "Nethmi Silva", regNo: "NNS-2027-0019", course: "Science", months: 2 },
+  { name: "Sahan Fernando", regNo: "NNS-2027-0024", course: "Tamil", months: 1 },
+  { name: "Dilini Jayasinghe", regNo: "NNS-2027-0031", course: "Tamil", months: 1 },
+  { name: "Ravindu Kumara", regNo: "NNS-2027-0047", course: "English", months: 3 },
 ];
 
 type Tone = "brand" | "green" | "sky" | "violet";
@@ -68,9 +80,13 @@ function money(value: number) {
   return `LKR ${value.toLocaleString("en-US")}`;
 }
 
-function UnpaidBadge() {
+function monthsLabel(months: number) {
+  return `${months} ${months === 1 ? "month" : "months"}`;
+}
+
+function OverdueText({ months }: { months: number }) {
   return (
-    <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">Unpaid</span>
+    <span className={months > 1 ? "font-medium text-rose-700" : "text-slate-600"}>{monthsLabel(months)}</span>
   );
 }
 
@@ -78,11 +94,71 @@ function MarkPaidButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-green-300 hover:bg-green-50 hover:text-green-700"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
     >
       <Check size={14} />
       Mark paid
     </button>
+  );
+}
+
+function ConfirmPaidDialog({
+  student,
+  month,
+  onCancel,
+  onConfirm,
+}: {
+  student: UnpaidStudent;
+  month: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      onClick={onCancel}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-paid-title"
+        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+          <Check size={22} />
+        </div>
+        <h3 id="confirm-paid-title" className="mt-3 text-base font-semibold">
+          Mark {student.name} as paid?
+        </h3>
+        <p className="mt-1 text-sm text-slate-600">
+          This will record a payment of {money(student.months * MONTHLY_FEE)} up to {month}. Please make sure the
+          money was received at the office.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            onClick={onCancel}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            Yes, mark as paid
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -92,6 +168,7 @@ export default function AdminDashboard() {
   const [activity, setActivity] = useState<Activity[]>(initialActivity);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
+  const [confirming, setConfirming] = useState<UnpaidStudent | null>(null);
 
   const paidStudents = BASE_PAID + markedPaid;
   const unpaidStudents = BASE_UNPAID - markedPaid;
@@ -128,9 +205,11 @@ export default function AdminDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-500">
           Overview for {month}
-          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-            Sample data
-          </span>
+          {IS_SAMPLE_DATA && (
+            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+              Sample data
+            </span>
+          )}
         </p>
 
         <div className="flex gap-2">
@@ -161,6 +240,7 @@ export default function AdminDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {/* Only "Total students" is a real change (+6), so only it keeps an arrow. */}
         <StatCard
           label="Total students"
           value={TOTAL_STUDENTS}
@@ -174,7 +254,7 @@ export default function AdminDashboard() {
           value={6}
           icon={UserRound}
           note="All accounts active"
-          noteIcon={ArrowUpRight}
+          noteIcon={CheckCircle2}
           noteTone="good"
         />
         <StatCard
@@ -182,26 +262,29 @@ export default function AdminDashboard() {
           value={4}
           icon={BookOpen}
           note="2 batches running"
-          noteIcon={ArrowUpRight}
+          noteIcon={Layers}
           noteTone="neutral"
         />
         <StatCard
           label="Unpaid this month"
           value={unpaidStudents}
           icon={Wallet}
-          tint="bg-red-50 text-red-700"
+          tint="bg-rose-50 text-rose-700"
           note={unpaidStudents > 0 ? "Require follow-up" : "Everyone has paid"}
-          noteIcon={unpaidStudents > 0 ? ArrowDownRight : ArrowUpRight}
+          noteIcon={unpaidStudents > 0 ? AlertTriangle : CheckCircle2}
           noteTone={unpaidStudents > 0 ? "warn" : "good"}
         />
       </div>
 
       {/* Row 2: unpaid students + payment status */}
-      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-start">
-        <section className="order-2 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-1 lg:col-span-2">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-stretch">
+        <section className="order-2 flex flex-col rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-1 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Unpaid students</h2>
-            <Link to="/admin/payments" className="text-sm font-medium text-brand-700 hover:underline">
+            <Link
+              to="/admin/payments"
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-50"
+            >
               View all
             </Link>
           </div>
@@ -221,8 +304,13 @@ export default function AdminDashboard() {
                       <p className="truncate text-xs text-slate-500">
                         {s.regNo} &middot; {s.course}
                       </p>
+                      <p className="truncate text-xs">
+                        <span className="font-semibold text-slate-700">{money(s.months * MONTHLY_FEE)}</span>
+                        <span className="text-slate-400"> &middot; </span>
+                        <OverdueText months={s.months} />
+                      </p>
                     </div>
-                    <MarkPaidButton onClick={() => markPaid(s.regNo)} />
+                    <MarkPaidButton onClick={() => setConfirming(s)} />
                   </li>
                 ))}
               </ul>
@@ -234,21 +322,26 @@ export default function AdminDashboard() {
                       <th className="pb-2 font-medium">Student</th>
                       <th className="pb-2 font-medium">Reg. No</th>
                       <th className="pb-2 font-medium">Course</th>
-                      <th className="pb-2 font-medium">Status</th>
+                      <th className="pb-2 font-medium">Amount due</th>
+                      <th className="pb-2 font-medium">Overdue</th>
                       <th className="pb-2 text-right font-medium">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {unpaidList.map((s) => (
-                      <tr key={s.regNo} className="border-b border-slate-100 last:border-0">
+                      <tr
+                        key={s.regNo}
+                        className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
+                      >
                         <td className="py-3 font-medium">{s.name}</td>
                         <td className="py-3 text-slate-600">{s.regNo}</td>
                         <td className="py-3 text-slate-600">{s.course}</td>
+                        <td className="py-3 font-semibold text-slate-800">{money(s.months * MONTHLY_FEE)}</td>
                         <td className="py-3">
-                          <UnpaidBadge />
+                          <OverdueText months={s.months} />
                         </td>
                         <td className="py-3 text-right">
-                          <MarkPaidButton onClick={() => markPaid(s.regNo)} />
+                          <MarkPaidButton onClick={() => setConfirming(s)} />
                         </td>
                       </tr>
                     ))}
@@ -258,45 +351,47 @@ export default function AdminDashboard() {
             </>
           )}
 
-          <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <p className="mt-auto border-t border-slate-100 pt-3 text-xs text-slate-500">
             Showing {unpaidList.length} of {unpaidStudents} unpaid students
           </p>
         </section>
 
-        <section className="order-1 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-2">
+        <section className="order-1 flex flex-col rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-2">
           <h2 className="font-semibold">Payment status</h2>
           <p className="mb-3 text-xs text-slate-500">This month&apos;s fee overview</p>
 
-          <DonutChart
-            segments={[
-              { label: "Paid", value: paidStudents, strokeClass: "stroke-green-600" },
-              { label: "Unpaid", value: unpaidStudents, strokeClass: "stroke-red-500" },
-            ]}
-            centerValue={TOTAL_STUDENTS}
-            centerLabel="Students"
-          />
+          <div className="mx-auto w-full max-w-[200px]">
+            <DonutChart
+              segments={[
+                { label: "Paid", value: paidStudents, strokeClass: "stroke-emerald-500" },
+                { label: "Unpaid", value: unpaidStudents, strokeClass: "stroke-rose-400" },
+              ]}
+              centerValue={TOTAL_STUDENTS}
+              centerLabel="Students"
+            />
+          </div>
 
           <ul className="mt-4 space-y-2.5 text-sm">
             <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-green-600" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
               <span className="text-slate-600">Paid</span>
               <span className="ml-auto font-semibold">{paidPercent}%</span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
               <span className="text-slate-600">Unpaid</span>
               <span className="ml-auto font-semibold">{unpaidPercent}%</span>
             </li>
           </ul>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+          <div className="mt-auto grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
             <div>
               <p className="text-xs text-slate-500">Collected</p>
-              <p className="text-sm font-semibold text-green-700">{money(collected)}</p>
+              <p className="text-sm font-semibold text-emerald-700">{money(collected)}</p>
             </div>
             <div>
               <p className="text-xs text-slate-500">Outstanding</p>
-              <p className="text-sm font-semibold text-red-700">{money(outstanding)}</p>
+              <p className="text-sm font-semibold text-rose-700">{money(outstanding)}</p>
             </div>
           </div>
         </section>
@@ -335,7 +430,18 @@ export default function AdminDashboard() {
           </div>
         </section>
       </div>
+
+      {confirming && (
+        <ConfirmPaidDialog
+          student={confirming}
+          month={month}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            markPaid(confirming.regNo);
+            setConfirming(null);
+          }}
+        />
+      )}
     </div>
   );
 }
-

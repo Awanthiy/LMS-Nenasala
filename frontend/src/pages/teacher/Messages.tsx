@@ -1,12 +1,20 @@
-﻿import { useState, type FormEvent } from "react";
-import { CheckCircle2, Send, Trash2, Users } from "lucide-react";
+﻿import { useMemo, useState, type FormEvent } from "react";
+import { CheckCircle2, Search, Send, Trash2, Users, X } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { inputClass } from "../../components/StudentParts";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { fmtDateTime, useStudents } from "../../data/studentStore";
+import { GRADES, fmtDateTime, useStudents } from "../../data/studentStore";
 import { notificationStore, useNotifications } from "../../data/notificationStore";
 
 const MAX_LENGTH = 500;
+
+type Mode = "ALL" | "GRADE" | "STUDENTS";
+
+const modes: { value: Mode; label: string }[] = [
+  { value: "ALL", label: "All students" },
+  { value: "GRADE", label: "Grade wise" },
+  { value: "STUDENTS", label: "Individual" },
+];
 
 const templates = [
   {
@@ -35,47 +43,111 @@ function people(n: number) {
   return `${n} ${n === 1 ? "student" : "students"}`;
 }
 
+function gradeLabel(g: string | number) {
+  const s = String(g);
+  return s.toLowerCase().startsWith("grade") ? s : `Grade ${s}`;
+}
+
 export default function TeacherMessages() {
   const teacher = useTeacherContext();
   const students = useStudents();
   const messages = useNotifications();
 
-  const [course, setCourse] = useState(teacher.classes[0] ?? "");
+  const [mode, setMode] = useState<Mode>("ALL");
+  const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const recipients = students.filter(
-    (s) => s.status === "ACTIVE" && s.enrollments.some((e) => e.course === course)
-  ).length;
+  // Active students enrolled in any subject this teacher teaches
+  const myStudents = useMemo(
+    () =>
+      students.filter(
+        (s) => s.status === "ACTIVE" && s.enrollments.some((e) => teacher.classes.includes(e.course))
+      ),
+    [students, teacher.classes]
+  );
+
+  const recipientList = useMemo(() => {
+    if (mode === "ALL") return myStudents;
+    if (mode === "GRADE") return myStudents.filter((s) => selectedGrades.includes(String(s.grade)));
+    return myStudents.filter((s) => selectedIds.includes(String(s.id)));
+  }, [mode, myStudents, selectedGrades, selectedIds]);
+
+  const recipients = recipientList.length;
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return myStudents
+      .filter((s) => !selectedIds.includes(String(s.id)))
+      .filter((s) => s.name.toLowerCase().includes(q) || String(s.id).toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [query, myStudents, selectedIds]);
 
   const sent = messages.filter((m) => m.sender === "TEACHER" && m.senderName === teacher.name);
   const deleting = deleteId !== null ? sent.find((m) => m.id === deleteId) : undefined;
+
+  function toggleGrade(g: string) {
+    setSelectedGrades((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
+  }
+
+  function addStudent(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setQuery("");
+  }
+
+  function removeStudent(id: string) {
+    setSelectedIds((prev) => prev.filter((x) => x !== id));
+  }
+
+  function audienceText() {
+    if (mode === "ALL") return "all your students";
+    if (mode === "GRADE") return selectedGrades.map(gradeLabel).join(", ");
+    return people(recipients);
+  }
 
   function send(e: FormEvent) {
     e.preventDefault();
     setNotice("");
 
-    if (!course) return setError("Please choose a subject.");
+    if (mode === "GRADE" && selectedGrades.length === 0) return setError("Please choose at least one grade.");
+    if (mode === "STUDENTS" && selectedIds.length === 0) return setError("Please add at least one student.");
     if (title.trim().length < 3) return setError("Please enter a title (at least 3 characters).");
     if (message.trim().length < 5) return setError("Please write a message (at least 5 characters).");
-    if (recipients === 0) return setError("There are no active students in this subject to send to.");
+    if (recipients === 0) return setError("There are no active students to send this message to.");
 
     setError("");
     notificationStore.send({
       title: title.trim(),
       message: message.trim(),
-      audience: "COURSE",
-      course,
+      audience: mode,
+      grades: mode === "GRADE" ? selectedGrades : undefined,
+      studentIds: mode === "STUDENTS" ? selectedIds : undefined,
       recipients,
       sender: "TEACHER",
       senderName: teacher.name,
     });
+
+    const target = audienceText();
     setTitle("");
     setMessage("");
-    setNotice(`Sent to ${people(recipients)} in ${course}. They will see it on their Messages.`);
+    setSelectedIds([]);
+    setSelectedGrades([]);
+    setQuery("");
+    setNotice(`Sent to ${people(recipients)} (${target}). They will see it on their Messages.`);
+  }
+
+  function sentLabel(m: (typeof sent)[number]) {
+    if (m.audience === "GRADE" && m.grades?.length) return m.grades.map(gradeLabel).join(", ");
+    if (m.audience === "STUDENTS") return "Selected students";
+    if (m.audience === "ALL") return "All students";
+    return m.course ?? "";
   }
 
   if (teacher.classes.length === 0) {
@@ -88,7 +160,7 @@ export default function TeacherMessages() {
 
   return (
     <div className="w-full space-y-5 sm:space-y-6">
-      <p className="text-sm text-slate-500">Write to the students of one of your subjects.</p>
+      <p className="text-sm text-slate-500">Write to all your students, a whole grade, or individual students.</p>
 
       <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-start">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2">
@@ -107,21 +179,120 @@ export default function TeacherMessages() {
               </div>
             )}
 
+            {/* Recipient mode */}
             <div>
-              <label htmlFor="tm-course" className="mb-1.5 block text-sm font-medium">
-                Subject
-              </label>
-              <select
-                id="tm-course"
-                value={course}
-                onChange={(e) => setCourse(e.target.value)}
-                className={`${inputClass} bg-white`}
-              >
-                {teacher.classes.map((c) => (
-                  <option key={c}>{c}</option>
+              <span className="mb-1.5 block text-sm font-medium">Send to</span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                {modes.map((m) => (
+                  <button
+                    key={m.value}
+                    type="button"
+                    onClick={() => {
+                      setMode(m.value);
+                      setError("");
+                    }}
+                    className={`rounded-md px-2 py-2 text-sm font-medium transition ${
+                      mode === m.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
+
+            {/* Grade chips */}
+            {mode === "GRADE" && (
+              <div>
+                <span className="mb-1.5 block text-sm font-medium">Choose grade(s)</span>
+                <div className="flex flex-wrap gap-2">
+                  {GRADES.map((g) => {
+                    const key = String(g);
+                    const active = selectedGrades.includes(key);
+                    const count = myStudents.filter((s) => String(s.grade) === key).length;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => toggleGrade(key)}
+                        aria-pressed={active}
+                        className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                          active
+                            ? "border-brand-600 bg-brand-600 text-white"
+                            : "border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50"
+                        }`}
+                      >
+                        {gradeLabel(g)} <span className={active ? "text-white/80" : "text-slate-400"}>({count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Individual picker */}
+            {mode === "STUDENTS" && (
+              <div>
+                <label htmlFor="tm-search" className="mb-1.5 block text-sm font-medium">
+                  Add students (search by name or student ID)
+                </label>
+                <div className="relative">
+                  <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="tm-search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Type a name or ID..."
+                    className={`${inputClass} pl-9`}
+                    autoComplete="off"
+                  />
+                </div>
+
+                {query.trim() && (
+                  <ul className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    {searchResults.length === 0 ? (
+                      <li className="px-3 py-2.5 text-sm text-slate-500">No matching student.</li>
+                    ) : (
+                      searchResults.map((s) => (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => addStudent(String(s.id))}
+                            className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-brand-50"
+                          >
+                            <span className="font-medium">{s.name}</span>
+                            <span className="text-xs text-slate-500">
+                              {gradeLabel(s.grade)} &middot; ID {s.id}
+                            </span>
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                )}
+
+                {selectedIds.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {recipientList.map((s) => (
+                      <span
+                        key={s.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-sm font-medium text-brand-700"
+                      >
+                        {s.name}
+                        <button
+                          type="button"
+                          onClick={() => removeStudent(String(s.id))}
+                          aria-label={`Remove ${s.name}`}
+                          className="rounded-full p-0.5 hover:bg-brand-100"
+                        >
+                          <X size={14} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <p
               className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ${
@@ -130,8 +301,10 @@ export default function TeacherMessages() {
             >
               <Users size={16} className={recipients === 0 ? "text-amber-700" : "text-brand-600"} />
               {recipients === 0
-                ? "There are no active students in this subject."
-                : `Will reach ${people(recipients)} in ${course}.`}
+                ? mode === "ALL"
+                  ? "You have no active students yet."
+                  : "Nobody selected yet."
+                : `Will reach ${people(recipients)}.`}
             </p>
 
             <div>
@@ -185,6 +358,7 @@ export default function TeacherMessages() {
             {templates.map((t) => (
               <li key={t.label}>
                 <button
+                  type="button"
                   onClick={() => {
                     setTitle(t.title);
                     setMessage(t.message);
@@ -218,9 +392,9 @@ export default function TeacherMessages() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold">{m.title}</h3>
-                      {m.course && (
+                      {sentLabel(m) && (
                         <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
-                          {m.course}
+                          {sentLabel(m)}
                         </span>
                       )}
                     </div>

@@ -1,9 +1,9 @@
 ﻿import { Link } from "react-router-dom";
-import { ArrowRight, ClipboardCheck, FilePenLine, FilePlus, Plus, Send } from "lucide-react";
+import { ArrowRight, FilePenLine, Plus, Send } from "lucide-react";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
 import { GRADES, useStudents } from "../../data/studentStore";
 import { useTeacherLessons } from "../../data/teacherLessonStore";
-import { toMarkCount, useAssignments } from "../../data/assignmentStore";
+import { useAssignments } from "../../data/assignmentStore";
 import { usePortal } from "../../data/portalStore";
 
 const GRADE_STYLES = [
@@ -54,7 +54,6 @@ export default function TeacherDashboard() {
   const published = mine.filter((l) => l.published);
   const drafts = mine.filter((l) => !l.published);
   const publishedIds = published.map((l) => l.id);
-  const toMark = subject ? toMarkCount(assignments, [subject]) : 0;
 
   const myStudents = students.filter(
     (s) => s.status === "ACTIVE" && s.enrollments.some((e) => e.course === subject)
@@ -170,30 +169,11 @@ export default function TeacherDashboard() {
                 Add lesson
               </Link>
               <Link
-                to="/teacher/assignments"
-                className={`${action} border border-slate-200 bg-white text-slate-800 hover:border-brand-300 hover:bg-brand-50`}
-              >
-                <FilePlus size={18} className="shrink-0 text-brand-600" />
-                New assignment
-              </Link>
-              <Link
                 to="/teacher/messages"
                 className={`${action} border border-slate-200 bg-white text-slate-800 hover:border-brand-300 hover:bg-brand-50`}
               >
                 <Send size={18} className="shrink-0 text-brand-600" />
                 Send message
-              </Link>
-              <Link
-                to="/teacher/assignments"
-                className={`${action} border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
-              >
-                <ClipboardCheck size={18} className="shrink-0" />
-                <span className="min-w-0 flex-1">Mark work</span>
-                {toMark > 0 && (
-                  <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-semibold leading-4 text-white">
-                    {toMark}
-                  </span>
-                )}
               </Link>
             </div>
           </section>

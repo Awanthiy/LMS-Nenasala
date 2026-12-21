@@ -1,4 +1,4 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
@@ -29,8 +29,13 @@ export const include = {
   enrollments: { where: { active: true }, include: { course: true, payments: { orderBy: { month: "asc" as const } } } },
 };
 
+// Notes are private to the admin, so office staff always get them blanked.
+const forRole = <T extends { notes: string }>(role: string, student: T): T =>
+  role === "ADMIN" ? student : { ...student, notes: "" };
+
 router.get("/", async (_req, res) => {
-  sendSuccess(res, await prisma.student.findMany({ include, orderBy: { id: "asc" } }));
+  const students = await prisma.student.findMany({ include, orderBy: { id: "asc" } });
+  sendSuccess(res, students.map((s) => forRole(res.locals.user.role, s)));
 });
 
 router.post("/", async (req, res) => {
@@ -90,6 +95,9 @@ router.patch("/:id", async (req, res) => {
     .extend({ status: z.enum(["ACTIVE", "INACTIVE"]), notes: z.string().max(2000) })
     .partial()
     .parse(req.body);
+  if (details.notes !== undefined && res.locals.user.role !== "ADMIN") {
+    throw new AppError("Only the admin can change notes.", 403);
+  }
   const passwordHash = password ? await bcrypt.hash(password, 12) : undefined;
   await prisma.student.update({
     where: { id: idOf(req.params.id) },
@@ -154,7 +162,7 @@ router.post("/:id/pay", async (req, res) => {
   sendSuccess(res, null);
 });
 
-router.post("/:id/void", async (req, res) => {
+router.post("/:id/void", requireRole("ADMIN"), async (req, res) => {
   const body = z.object({ course: z.string(), month, reason: z.string().max(300).default("") }).parse(req.body);
   const enrollment = await findEnrollment(idOf(req.params.id), body.course);
 
@@ -183,7 +191,7 @@ router.post("/:id/void", async (req, res) => {
   sendSuccess(res, null);
 });
 
-router.get("/log", async (_req, res) => {
+router.get("/log", requireRole("ADMIN"), async (_req, res) => {
   sendSuccess(
     res,
     await prisma.paymentLog.findMany({
@@ -194,3 +202,4 @@ router.get("/log", async (_req, res) => {
 });
 
 export default router;
+

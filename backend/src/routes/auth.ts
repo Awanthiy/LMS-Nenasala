@@ -1,4 +1,4 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -21,7 +21,7 @@ router.post("/login", async (req, res) => {
   const entry = old && old.until > Date.now() ? old : { count: 0, until: Date.now() + 15 * 60 * 1000 };
   if (entry.count >= 10) throw new AppError("Too many attempts. Try again later.", 429);
 
-  const user = await prisma.user.findUnique({ where: { username }, include: { student: true } });
+  const user = await prisma.user.findUnique({ where: { username }, include: { student: true, teacher: true } });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     failures.set(key, { ...entry, count: entry.count + 1 });
     throw new AppError("Invalid username or password.", 401);
@@ -30,7 +30,7 @@ router.post("/login", async (req, res) => {
   failures.delete(key);
 
   const token = jwt.sign({ sub: String(user.id) }, env.JWT_SECRET, { expiresIn: "8h" });
-  sendSuccess(res, { token, user: { id: user.id, name: user.name, username: user.username, role: user.role, studentId: user.student?.id } });
+  sendSuccess(res, { token, user: { id: user.id, name: user.name, username: user.username, role: user.role, studentId: user.student?.id, teacherId: user.teacher?.id } });
 });
 
 router.post("/password", requireRole(), async (req, res) => {
@@ -46,3 +46,4 @@ router.get("/me", requireRole(), (_req, res) => {
 });
 
 export default router;
+

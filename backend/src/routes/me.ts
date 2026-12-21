@@ -1,8 +1,9 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import { prisma } from "../config/prisma";
 import { requireRole } from "../middleware/auth";
 import { sendSuccess } from "../utils/apiResponse";
 import { include } from "./students";
+import { include as teacherInclude } from "./teachers";
 
 const router = Router();
 
@@ -12,4 +13,10 @@ router.get("/student", requireRole("STUDENT"), async (_req, res) => {
   sendSuccess(res, { ...student, notes: "" });
 });
 
+// A teacher can only read their own record and the courses they are assigned to.
+router.get("/teacher", requireRole("TEACHER"), async (_req, res) => {
+  sendSuccess(res, await prisma.teacher.findUniqueOrThrow({ where: { userId: res.locals.user.id }, include: teacherInclude }));
+});
+
 export default router;
+

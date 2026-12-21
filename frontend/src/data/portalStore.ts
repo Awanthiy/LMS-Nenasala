@@ -126,6 +126,12 @@ export function openLessons(student: Student, course: string) {
 export function visibleMessages(student: Student, messages: SentMessage[]) {
   const hasUnpaid = thisMonthSummary(student).unpaid > 0;
   return messages.filter((m) => {
+    // Teacher messages only reach students in that teacher's classes, and only the chosen ones.
+    if (m.sender === "TEACHER") {
+      if (m.courses && !student.enrollments.some((e) => m.courses?.includes(e.course))) return false;
+      if (m.audience === "GRADE") return m.grades?.includes(String(student.grade)) ?? false;
+      if (m.audience === "STUDENTS" && m.studentIds) return m.studentIds.includes(String(student.id));
+    }
     if (m.audience === "ALL" || m.audience === "STUDENTS") return true;
     if (m.audience === "COURSE") return student.enrollments.some((e) => e.course === m.course);
     if (m.audience === "UNPAID") return hasUnpaid;

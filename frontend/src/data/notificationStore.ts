@@ -1,6 +1,6 @@
 ﻿import { useSyncExternalStore } from "react";
 
-export type Audience = "ALL" | "STUDENTS" | "TEACHERS" | "COURSE" | "UNPAID";
+export type Audience = "ALL" | "STUDENTS" | "TEACHERS" | "COURSE" | "UNPAID" | "GRADE";
 export type Sender = "OFFICE" | "TEACHER";
 
 export interface SentMessage {
@@ -9,6 +9,9 @@ export interface SentMessage {
   message: string;
   audience: Audience;
   course?: string;
+  courses?: string[];
+  grades?: string[];
+  studentIds?: string[];
   recipients: number;
   sentAt: string;
   sender: Sender;
@@ -20,6 +23,9 @@ export interface MessageInput {
   message: string;
   audience: Audience;
   course?: string;
+  courses?: string[];
+  grades?: string[];
+  studentIds?: string[];
   recipients: number;
   sender?: Sender;
   senderName?: string;
@@ -138,6 +144,9 @@ export const notificationStore = {
       message: input.message,
       audience: input.audience,
       course: input.course,
+      courses: input.courses,
+      grades: input.grades,
+      studentIds: input.studentIds,
       recipients: input.recipients,
       sentAt: new Date().toISOString(),
       sender: input.sender ?? "OFFICE",

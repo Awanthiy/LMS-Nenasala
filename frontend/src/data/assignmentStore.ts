@@ -227,6 +227,8 @@ export const assignmentStore = {
     const a: Assignment = {
       id: Date.now(),
       course: input.course,
+      grade: input.grade,
+      attachment: input.attachment,
       month: input.month,
       title: input.title,
       instructions: input.instructions,
@@ -243,6 +245,8 @@ export const assignmentStore = {
   update(id: number, input: AssignmentInput) {
     patch(id, (a) => ({
       ...a,
+      grade: input.grade,
+      attachment: input.attachment ?? a.attachment,
       month: input.month,
       title: input.title,
       instructions: input.instructions,

@@ -1,4 +1,5 @@
-﻿import { useState, type FormEvent, type ReactNode } from "react";
+﻿import { setMockPassword } from "../../api/auth.api";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
 import { generatePassword, userStore, type StaffRole } from "../../data/userStore";
@@ -115,6 +116,7 @@ export default function AdminAddUser() {
     if (password.length < 8) return setError("Password must be at least 8 characters.");
 
     const user = userStore.add({ name: cleanName, username: cleanUsername, role });
+    setMockPassword("staff", user.id, password);
     setCreated({ name: user.name, username: user.username, password, role: user.role });
     window.scrollTo({ top: 0 });
   }

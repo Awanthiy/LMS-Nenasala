@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from "react";
+﻿import { setMockPassword } from "../../api/auth.api";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Copy, KeyRound, Plus, Search, ShieldCheck, UserCog } from "lucide-react";
 import { Modal } from "../../components/Modal";
@@ -118,6 +119,7 @@ export default function AdminUsers() {
   function resetPassword(user: StaffUser) {
     // Sample only: with the backend, this calls the API and the server saves the new password (hashed).
     const password = generatePassword();
+    setMockPassword("staff", user.id, password);
     setModal({ kind: "credentials", name: user.name, username: user.username, password, title: "Password reset" });
   }
 

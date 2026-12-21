@@ -127,6 +127,7 @@ export default function TeacherMessages() {
       title: title.trim(),
       message: message.trim(),
       audience: mode,
+      courses: teacher.classes,
       grades: mode === "GRADE" ? selectedGrades : undefined,
       studentIds: mode === "STUDENTS" ? selectedIds : undefined,
       recipients,

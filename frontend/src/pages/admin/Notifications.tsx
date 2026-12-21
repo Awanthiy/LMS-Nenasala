@@ -49,6 +49,12 @@ const audienceInfo: Record<Audience, { label: string; icon: LucideIcon; badge: s
     badge: "bg-violet-50 text-violet-700",
     hint: "students in the class and its teachers",
   },
+  GRADE: {
+    label: "Selected grades",
+    icon: Users,
+    badge: "bg-amber-50 text-amber-700",
+    hint: "students in the chosen grades",
+  },
   UNPAID: {
     label: "Unpaid students",
     icon: Wallet,
@@ -212,6 +218,8 @@ export default function AdminNotifications() {
         );
       case "UNPAID":
         return activeStudents.filter((s) => thisMonthSummary(s).unpaid > 0).length;
+      case "GRADE":
+        return 0; // only teachers send to grades
     }
   }
 

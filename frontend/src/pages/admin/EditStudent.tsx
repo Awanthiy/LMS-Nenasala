@@ -34,6 +34,7 @@ export default function AdminEditStudent() {
   function save(data: StudentEditDraft, password: string) {
     studentStore.update(current.id, data as unknown as Update);
     if (password) {
+      studentStore.setPassword(current.id, password);
       setDone({ password });
       window.scrollTo({ top: 0 });
     } else {

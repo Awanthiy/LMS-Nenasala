@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { createStudent as saveStudent } from "../../api/student.api";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AdvancedStudentForm from "../../components/AdvancedStudentForm";
@@ -10,10 +11,22 @@ type Created = { id: number; name: string; regNo: string; password: string; phot
 export default function AdminAddStudent() {
   const navigate = useNavigate();
   const [created, setCreated] = useState<Created | null>(null);
+  const [error, setError] = useState("");
+  const saving = useRef(false);
 
-  function createStudent(data: StudentFormValues, password: string) {
-    const student = studentStore.add(data, data.courses);
-    setCreated({ id: student.id, name: student.name, regNo: student.regNo, password, photo: student.photo });
+  async function createStudent(data: StudentFormValues, password: string) {
+    if (saving.current) return;
+    saving.current = true;
+    setError("");
+    try {
+      const student = await saveStudent(data, data.courses, password);
+      studentStore.insert(student);
+      setCreated({ id: student.id, name: student.name, regNo: student.regNo, password, photo: student.photo });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the student.");
+    } finally {
+      saving.current = false;
+    }
     window.scrollTo({ top: 0 });
   }
 
@@ -68,12 +81,15 @@ export default function AdminAddStudent() {
           </div>
         </section>
       ) : (
+        <>
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <AdvancedStudentForm
           suggestedRegNo={studentStore.nextRegNo()}
           submitLabel="Create student"
           onCancel={() => navigate("/admin/students")}
           onSave={createStudent}
         />
+        </>
       )}
     </div>
   );

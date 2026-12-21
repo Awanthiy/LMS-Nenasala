@@ -55,6 +55,10 @@ function getSnapshot() {
   return users;
 }
 
+export function getStaffUsers() {
+  return users;
+}
+
 export function useStaffUsers() {
   return useSyncExternalStore(subscribe, getSnapshot);
 }

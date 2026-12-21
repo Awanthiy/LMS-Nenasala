@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { setMockPassword } from "../../api/auth.api";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AdvancedTeacherForm, { type TeacherDraft } from "../../components/AdvancedTeacherForm";
@@ -14,6 +15,7 @@ export default function AdminAddTeacher() {
 
   function createTeacher(data: TeacherDraft, password: string) {
     const teacher = teacherStore.add(data as unknown as TeacherFormValues, data.classes);
+    setMockPassword("teacher", teacher.id, password);
     setCreated({ id: teacher.id, name: teacher.name, regNo: teacher.regNo, password, photo: data.photo });
     window.scrollTo({ top: 0 });
   }

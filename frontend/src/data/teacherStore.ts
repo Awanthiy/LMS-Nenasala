@@ -15,6 +15,7 @@ export interface Teacher {
 }
 
 export interface TeacherInput {
+  photo?: string;
   name: string;
   phone: string;
 }
@@ -98,6 +99,7 @@ export const teacherStore = {
     const teacher: Teacher = {
       id: Date.now(),
       name: input.name,
+      photo: input.photo,
       regNo: nextRegNo(),
       phone: input.phone,
       status: "ACTIVE",
@@ -111,7 +113,7 @@ export const teacherStore = {
   },
 
   update(id: number, input: TeacherInput) {
-    patch(id, (t) => ({ ...t, name: input.name, phone: input.phone }));
+    patch(id, (t) => ({ ...t, name: input.name, phone: input.phone, photo: "photo" in input ? input.photo : t.photo }));
   },
 
   setStatus(id: number, status: Status) {

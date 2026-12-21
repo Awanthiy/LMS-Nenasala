@@ -18,41 +18,6 @@ const GRADE_STYLES = [
   { card: "border-teal-200 bg-teal-50", num: "text-teal-200", bar: "bg-teal-500" },
 ];
 
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
-
-const DUMMY_ADMIN_MESSAGES = [
-  {
-    id: 90001,
-    title: "Monthly staff meeting",
-    message: "The monthly staff meeting will be held this Saturday at 9.00 AM in the main hall. Please be on time.",
-    sentAt: hoursAgo(3),
-  },
-  {
-    id: 90002,
-    title: "Update student attendance",
-    message: "Please make sure attendance for all your classes is updated before the end of this week.",
-    sentAt: hoursAgo(27),
-  },
-  {
-    id: 90003,
-    title: "Term test papers",
-    message: "Term test papers must be submitted to the office by the 28th. Contact the office if you need printing help.",
-    sentAt: hoursAgo(72),
-  },
-  {
-    id: 90004,
-    title: "Holiday notice",
-    message: "The Nenasala will be closed on Poya day. Classes will resume on the following day as usual.",
-    sentAt: hoursAgo(120),
-  },
-  {
-    id: 90005,
-    title: "New lessons format",
-    message: "From next month, please add a short summary to every lesson you publish so students can review quickly.",
-    sentAt: hoursAgo(200),
-  },
-];
-
 function greeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
@@ -99,15 +64,13 @@ export default function TeacherDashboard() {
   );
 
   // Messages sent by the admin that are meant for teachers.
-  // Adjust the audience values below to match what your Admin Notifications page uses.
   const realAdminMessages = notifications.filter((m) => {
-    if (m.sender !== "ADMIN") return false;
+    if (m.sender !== "OFFICE") return false;
     const audience = String(m.audience);
     if (audience === "TEACHERS" || audience === "ALL") return true;
-    return Boolean(m.course) && teacher.classes.includes(m.course as string);
+    return false;
   });
-  // Dummy data: shown only while there are no real admin messages. Delete DUMMY_ADMIN_MESSAGES when done testing.
-  const adminMessages = realAdminMessages.length > 0 ? realAdminMessages : DUMMY_ADMIN_MESSAGES;
+  const adminMessages = realAdminMessages;
   const visibleMessages = showAllMessages ? adminMessages : adminMessages.slice(0, 3);
 
   function gradeInfo(g: number) {

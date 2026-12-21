@@ -17,46 +17,23 @@ import {
 } from "lucide-react";
 import { useStudentContext } from "../../hooks/useStudentContext";
 import { SubjectBanner, themeFor } from "../../components/SubjectArt";
-import { CURRENT_MONTH, money } from "../../data/studentStore";
-import { lessonsOf, usePortal, type Lesson } from "../../data/portalStore";
+import { CURRENT_MONTH, fmtDateTime, money } from "../../data/studentStore";
+import { lessonsOf, usePortal, visibleMessages, type Lesson } from "../../data/portalStore";
+import { useNotifications } from "../../data/notificationStore";
 
 /* ------------------------------------------------------------------ */
 /* Announcements                                                       */
 /* ------------------------------------------------------------------ */
 
-type Announcement = {
-  id: number;
-  course: string;
-  title: string;
-  message: string;
-  date: string;
-  pinned?: boolean;
-};
-
-// Temporary sample data. Move this to portalStore later so teachers can add announcements.
-// course: "All" shows the announcement in every class. A subject name shows it in that class only.
-// Set SHOW_SAMPLE_ANNOUNCEMENTS to false to preview the "no announcements" message.
-const SHOW_SAMPLE_ANNOUNCEMENTS = true;
-
-const allSampleAnnouncements: Announcement[] = [
-  {
-    id: 1,
-    course: "All",
-    title: "Class on Saturday",
-    message: "Saturday class is at 8.00 a.m. Please bring your tute.",
-    date: "20 Dec",
-    pinned: true,
-  },
-];
-
-const sampleAnnouncements: Announcement[] = SHOW_SAMPLE_ANNOUNCEMENTS ? allSampleAnnouncements : [];
-
 function AnnouncementsSection({ course }: { course: string }) {
   const [showAll, setShowAll] = useState(false);
+  const student = useStudentContext();
+  const messages = useNotifications();
 
-  const items = sampleAnnouncements
-    .filter((a) => a.course === "All" || a.course === course)
-    .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false));
+  // Real teacher messages for this subject (newest first).
+  const items = visibleMessages(student, messages)
+    .filter((m) => m.sender === "TEACHER" && (m.courses?.includes(course) ?? m.course === course))
+    .map((m) => ({ id: m.id, title: m.title, message: m.message, date: fmtDateTime(m.sentAt), pinned: false }));
 
   const visible = showAll ? items : items.slice(0, 2);
 

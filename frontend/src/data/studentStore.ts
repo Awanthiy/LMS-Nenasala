@@ -117,7 +117,9 @@ export function money(n: number) {
 }
 
 export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function fmtDate(iso?: string) {
@@ -239,6 +241,21 @@ const initial: Student[] = [
     [enroll("Mathematics", [true, true, true])], "ACTIVE", "2027-03-09T17:30:00"),
 ];
 
+// ---------- backend sync ----------
+// While a real account is logged in, every change below is also sent to the server.
+export type StudentChange =
+  | { type: "edit"; id: number; body: Record<string, unknown> }
+  | { type: "enroll" | "unenroll"; id: number; course: string }
+  | { type: "pay"; id: number; course: string; month: string; details: PaidDetails }
+  | { type: "void"; id: number; course: string; month: string; reason: string }
+  | { type: "refresh" };
+
+let sync: ((change: StudentChange) => void) | null = null;
+
+export function setStudentSync(fn: typeof sync) {
+  sync = fn;
+}
+
 // ---------- tiny in-memory store ----------
 let state: Student[] = clone(initial);
 const listeners = new Set<() => void>();
@@ -329,7 +346,18 @@ export const studentStore = {
   },
 
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
+  },
+
+  // Used when the list comes from the backend.
+  replace(list: Student[]) {
+    commit(list);
+  },
+
+  insert(student: Student) {
+    commit([...state.filter((s) => s.id !== student.id), student]);
+    activityStore.add("STUDENT", `New student registered: ${student.name} (${student.regNo})`, `/admin/students/${student.id}`);
   },
 
   add(input: StudentInput, classes: string[]): Student {
@@ -359,17 +387,27 @@ export const studentStore = {
       ...s,
       name: input.name,
       phone: input.phone,
+      grade: input.grade ?? s.grade,
+      photo: "photo" in input ? input.photo : s.photo,
       guardianName: input.guardianName,
       guardianPhone: input.guardianPhone,
     }));
+    const { name, phone, grade, guardianName, guardianPhone } = input;
+    sync?.({ type: "edit", id, body: { name, phone, grade, guardianName, guardianPhone } });
+  },
+
+  setPassword(id: number, password: string) {
+    sync?.({ type: "edit", id, body: { password } });
   },
 
   setStatus(id: number, status: Status) {
     patch(id, (s) => ({ ...s, status }));
+    sync?.({ type: "edit", id, body: { status } });
   },
 
   setNotes(id: number, notes: string) {
     patch(id, (s) => ({ ...s, notes }));
+    sync?.({ type: "edit", id, body: { notes } });
   },
 
   enroll(id: number, course: string) {
@@ -378,15 +416,18 @@ export const studentStore = {
         ? s
         : { ...s, enrollments: [...s.enrollments, newEnrollment(course)] }
     );
+    sync?.({ type: "enroll", id, course });
   },
 
   unenroll(id: number, course: string) {
     patch(id, (s) => ({ ...s, enrollments: s.enrollments.filter((e) => e.course !== course) }));
+    sync?.({ type: "unenroll", id, course });
   },
 
   markPaid(id: number, course: string, month: string, d: PaidDetails) {
     const { student } = findPayment(id, course, month);
     const recordedAt = new Date().toISOString();
+    sync?.({ type: "pay", id, course, month, details: d });
     patchPayment(id, course, month, (p) => ({
       ...p,
       status: "PAID",
@@ -416,6 +457,7 @@ export const studentStore = {
   markUnpaid(id: number, course: string, month: string, reason = "") {
     const { student, payment } = findPayment(id, course, month);
     if (student && payment && payment.status === "PAID") {
+      sync?.({ type: "void", id, course, month, reason });
       addLog({
         action: "VOIDED",
         studentId: student.id,
@@ -433,6 +475,11 @@ export const studentStore = {
     patchPayment(id, course, month, (p) => ({ month: p.month, amount: p.amount, status: "UNPAID" }));
   },
 };
+
+export function replacePaymentLog(list: PaymentLogEntry[]) {
+  paymentLog = list;
+  logListeners.forEach((l) => l());
+}
 
 export function useStudents() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { setMockPassword } from "../../api/auth.api";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AdvancedTeacherForm, { type TeacherDraft } from "../../components/AdvancedTeacherForm";
@@ -38,6 +39,7 @@ export default function AdminEditTeacher() {
     current.classes.filter((c) => !data.classes.includes(c)).forEach((c) => teacherStore.unassign(current.id, c));
 
     if (password) {
+      setMockPassword("teacher", current.id, password);
       setDone({ password });
       window.scrollTo({ top: 0 });
     } else {

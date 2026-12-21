@@ -61,7 +61,7 @@ export default function StudentLayout() {
   }
 
   const readIds = portal.read[student.id] ?? [];
-  const unread = visibleMessages(student, messages).filter((m) => !readIds.includes(m.id)).length;
+  const unread = visibleMessages(student, messages).filter((m) => m.sender !== "TEACHER" && !readIds.includes(m.id)).length;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50">

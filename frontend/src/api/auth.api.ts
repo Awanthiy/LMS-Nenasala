@@ -1,4 +1,4 @@
-﻿import type { Role, User } from "../types";
+import type { Role, User } from "../types";
 import { api, ApiError, TOKEN_KEY } from "./client";
 import { getStudents } from "../data/studentStore";
 import { getTeachers } from "../data/teacherStore";
@@ -51,6 +51,11 @@ const staffPasswords: Record<number, string> = {};
 export function setMockPassword(kind: "student" | "teacher" | "staff", id: number, password: string) {
   const map = { student: studentPasswords, teacher: teacherPasswords, staff: staffPasswords }[kind];
   map[id] = password;
+  if ((kind === "teacher" || kind === "staff") && sessionStorage.getItem(TOKEN_KEY)) {
+    api(`/${kind === "teacher" ? "teachers" : "users"}/${id}/password`, { method: "POST", body: JSON.stringify({ password }) }).catch((error: Error) =>
+      window.alert(`Password not saved: ${error.message}`)
+    );
+  }
 }
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));

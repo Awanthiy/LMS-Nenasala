@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -23,9 +23,10 @@ import { StatusBadge } from "../../components/StudentParts";
 import { TeacherForm, TeacherCredentials, type TeacherFormValues } from "../../components/TeacherParts";
 import { courseNames, fmtDate } from "../../data/studentStore";
 import { teacherStore, uncoveredClasses, useTeachers } from "../../data/teacherStore";
+import { createTeacher as saveTeacher } from "../../api/teacher.api";
 
 // Sample data only. Set to false once this page is connected to real data to hide the "Sample data" badge.
-const IS_SAMPLE_DATA = true;
+const IS_SAMPLE_DATA = false;
 
 const PAGE_SIZE = 10;
 
@@ -271,8 +272,12 @@ export default function AdminTeachers() {
     setTimeout(() => setRefreshing(false), 600);
   }
 
-  function createTeacher(data: TeacherFormValues, password: string) {
-    const teacher = teacherStore.add(data, data.classes);
+  async function createTeacher(data: TeacherFormValues, password: string) {
+    const teacher = await saveTeacher(data, data.classes, password).catch((e: Error) => {
+      window.alert(e.message);
+      return null;
+    });
+    if (!teacher) return;
     setModal({ kind: "credentials", name: teacher.name, regNo: teacher.regNo, password });
   }
 

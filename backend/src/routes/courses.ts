@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { requireRole } from "../middleware/auth";
@@ -107,6 +107,14 @@ router.delete("/:id", requireRole("ADMIN"), async (req, res) => {
   });
 
   sendSuccess(res, updated, "Course archived successfully.");
+});
+
+router.post("/:id/restore", requireRole("ADMIN"), async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const course = await prisma.course.findUnique({ where: { id } });
+  if (!course) throw new AppError("Course not found.", 404);
+  const updated = await prisma.course.update({ where: { id }, data: { archived: false } });
+  sendSuccess(res, updated, "Course restored successfully.");
 });
 
 export default router;

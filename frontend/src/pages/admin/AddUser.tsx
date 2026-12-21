@@ -1,4 +1,4 @@
-﻿import { setMockPassword } from "../../api/auth.api";
+import { createStaff as saveStaff } from "../../api/user.api";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
@@ -103,7 +103,7 @@ export default function AdminAddUser() {
     setCreated(null);
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanUsername = username.trim();
@@ -115,8 +115,12 @@ export default function AdminAddUser() {
     if (userStore.usernameTaken(cleanUsername)) return setError("That username is already taken.");
     if (password.length < 8) return setError("Password must be at least 8 characters.");
 
-    const user = userStore.add({ name: cleanName, username: cleanUsername, role });
-    setMockPassword("staff", user.id, password);
+    const user = await saveStaff({ name: cleanName, username: cleanUsername, role }, password).catch((err: Error) => {
+      setError(err.message);
+      return null;
+    });
+    if (!user) return;
+    // The server saves the password when the account is created.
     setCreated({ name: user.name, username: user.username, password, role: user.role });
     window.scrollTo({ top: 0 });
   }

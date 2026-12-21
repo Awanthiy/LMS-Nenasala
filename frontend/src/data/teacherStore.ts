@@ -20,6 +20,18 @@ export interface TeacherInput {
   phone: string;
 }
 
+// While a real account is logged in, every change below is also sent to the server.
+export type TeacherChange =
+  | { type: "refresh" }
+  | { type: "edit"; id: number; body: { name?: string; phone?: string; status?: Status } }
+  | { type: "courses"; id: number; classes: string[] };
+
+let sync: ((change: TeacherChange) => void) | null = null;
+
+export function setTeacherSync(fn: typeof sync) {
+  sync = fn;
+}
+
 const REG_PREFIX = "TCH-";
 
 function clone<T>(value: T): T {
@@ -92,7 +104,16 @@ export const teacherStore = {
   nextRegNo,
 
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
+  },
+
+  replace(list: Teacher[]) {
+    commit(list);
+  },
+
+  insert(teacher: Teacher) {
+    commit([...state, teacher]);
   },
 
   add(input: TeacherInput, classes: string[]): Teacher {
@@ -114,22 +135,33 @@ export const teacherStore = {
 
   update(id: number, input: TeacherInput) {
     patch(id, (t) => ({ ...t, name: input.name, phone: input.phone, photo: "photo" in input ? input.photo : t.photo }));
+    sync?.({ type: "edit", id, body: { name: input.name, phone: input.phone } });
   },
 
   setStatus(id: number, status: Status) {
     patch(id, (t) => ({ ...t, status }));
+    sync?.({ type: "edit", id, body: { status } });
   },
 
+  // Notes are not saved in the database yet, so they stay on this screen only.
   setNotes(id: number, notes: string) {
     patch(id, (t) => ({ ...t, notes }));
   },
 
   assign(id: number, course: string) {
-    patch(id, (t) => (t.classes.includes(course) ? t : { ...t, classes: [...t.classes, course] }));
+    const t = state.find((x) => x.id === id);
+    if (!t || t.classes.includes(course)) return;
+    const classes = [...t.classes, course];
+    patch(id, (x) => ({ ...x, classes }));
+    sync?.({ type: "courses", id, classes });
   },
 
   unassign(id: number, course: string) {
-    patch(id, (t) => ({ ...t, classes: t.classes.filter((c) => c !== course) }));
+    const t = state.find((x) => x.id === id);
+    if (!t) return;
+    const classes = t.classes.filter((c) => c !== course);
+    patch(id, (x) => ({ ...x, classes }));
+    sync?.({ type: "courses", id, classes });
   },
 };
 

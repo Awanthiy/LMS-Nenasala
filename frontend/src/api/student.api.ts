@@ -1,4 +1,8 @@
 import { api } from "./client";
+import { loadCourseData } from "./course.api";
+import { loadTeacherData } from "./teacher.api";
+import { loadUserData } from "./user.api";
+import { loadSettingsData } from "./settings.api";
 import {
   CURRENT_MONTH,
   MONTHS,
@@ -175,6 +179,10 @@ function onChange(change: StudentChange) {
 
 // Loads the data for whoever is logged in. Without a server token, the sample data is used.
 export async function loadStudentData(user: User | null) {
+  await loadCourseData(user);
+  await loadTeacherData(user);
+  await loadUserData(user);
+  await loadSettingsData(user);
   setStudentSync(null);
   studentStore.reset();
   replacePaymentLog([]);

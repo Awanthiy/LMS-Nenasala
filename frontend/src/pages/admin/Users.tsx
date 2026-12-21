@@ -1,4 +1,4 @@
-﻿import { setMockPassword } from "../../api/auth.api";
+import { setMockPassword } from "../../api/auth.api";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Copy, KeyRound, Plus, Search, ShieldCheck, UserCog } from "lucide-react";
@@ -6,7 +6,7 @@ import { Modal } from "../../components/Modal";
 import { generatePassword, userStore, useStaffUsers, type StaffRole, type StaffUser } from "../../data/userStore";
 
 // Sample data only. Set to false once this page is connected to real data to hide the "Sample data" badge.
-const IS_SAMPLE_DATA = true;
+const IS_SAMPLE_DATA = false;
 
 type ModalState =
   | null

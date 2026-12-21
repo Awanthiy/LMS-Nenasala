@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { courses as liveCourses, courseNames as liveNames } from "./studentStore";
 
 export interface CourseRecord {
@@ -12,6 +12,19 @@ export interface CourseRecord {
 export interface CourseInput {
   fee: number;
   description: string;
+}
+
+export type CourseChange =
+  | { type: "refresh" }
+  | { type: "add"; name: string; input: CourseInput }
+  | { type: "update"; id: number; input: CourseInput }
+  | { type: "archive"; id: number; archived: boolean };
+
+let sync: ((change: CourseChange) => void) | null = null;
+
+// The API file sets this once the user is signed in, so every change is also saved in the database.
+export function setCourseSync(fn: typeof sync) {
+  sync = fn;
 }
 
 function clone<T>(value: T): T {
@@ -57,7 +70,12 @@ function commit(next: CourseRecord[]) {
 
 export const courseStore = {
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
+  },
+
+  replace(list: CourseRecord[]) {
+    commit(list);
   },
 
   exists(name: string) {
@@ -70,16 +88,23 @@ export const courseStore = {
       ...state,
       { id: Date.now(), name, fee: input.fee, description: input.description, archived: false },
     ]);
+    sync?.({ type: "add", name, input });
   },
 
   update(id: number, input: CourseInput) {
     commit(state.map((c) => (c.id === id ? { ...c, fee: input.fee, description: input.description } : c)));
+    sync?.({ type: "update", id, input });
   },
 
   setArchived(id: number, archived: boolean) {
     commit(state.map((c) => (c.id === id ? { ...c, archived } : c)));
+    sync?.({ type: "archive", id, archived });
   },
 };
+
+export function getCourses() {
+  return state;
+}
 
 export function useCourses() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

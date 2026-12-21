@@ -12,7 +12,16 @@ export interface StaffUser {
   createdAt: string;
 }
 
-// Sample data only. Accounts are kept in localStorage until the backend is ready.
+// While an admin is logged in, every change below is also sent to the server.
+export type StaffChange = { type: "refresh" } | { type: "status"; id: number; status: StaffStatus };
+
+let sync: ((change: StaffChange) => void) | null = null;
+
+export function setStaffSync(fn: typeof sync) {
+  sync = fn;
+}
+
+// Sample data only. Accounts are kept in localStorage when there is no server login.
 // Passwords are NEVER stored here. The backend must store them hashed.
 const KEY = "lms-staff-users";
 
@@ -64,6 +73,16 @@ export function useStaffUsers() {
 }
 
 export const userStore = {
+  // Accounts from the server are shown only. They are not copied into localStorage.
+  replace(list: StaffUser[]) {
+    users = list;
+    listeners.forEach((l) => l());
+  },
+
+  insert(user: StaffUser) {
+    userStore.replace([...users, user]);
+  },
+
   usernameTaken(username: string) {
     const u = username.trim().toLowerCase();
     return users.some((x) => x.username.toLowerCase() === u);
@@ -91,12 +110,16 @@ export const userStore = {
       const otherActiveAdmins = users.filter((x) => x.role === "ADMIN" && x.status === "ACTIVE" && x.id !== id);
       if (otherActiveAdmins.length === 0) return "You can't deactivate the last active admin.";
     }
-    commit(users.map((x) => (x.id === id ? { ...x, status } : x)));
+    const next = users.map((x) => (x.id === id ? { ...x, status } : x));
+    if (sync) userStore.replace(next);
+    else commit(next);
+    sync?.({ type: "status", id, status });
     return null;
   },
 
   reset() {
-    commit(seed);
+    if (sync) sync({ type: "refresh" });
+    else commit(seed);
   },
 };
 

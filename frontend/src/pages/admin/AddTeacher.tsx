@@ -1,4 +1,4 @@
-﻿import { setMockPassword } from "../../api/auth.api";
+import { createTeacher as saveTeacher } from "../../api/teacher.api";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -13,9 +13,13 @@ export default function AdminAddTeacher() {
   const teachers = useTeachers();
   const [created, setCreated] = useState<Created | null>(null);
 
-  function createTeacher(data: TeacherDraft, password: string) {
-    const teacher = teacherStore.add(data as unknown as TeacherFormValues, data.classes);
-    setMockPassword("teacher", teacher.id, password);
+  async function createTeacher(data: TeacherDraft, password: string) {
+    const teacher = await saveTeacher(data as unknown as TeacherFormValues, data.classes, password).catch((e: Error) => {
+      window.alert(e.message);
+      return null;
+    });
+    if (!teacher) return;
+    // The server saves the password when the teacher is created.
     setCreated({ id: teacher.id, name: teacher.name, regNo: teacher.regNo, password, photo: data.photo });
     window.scrollTo({ top: 0 });
   }

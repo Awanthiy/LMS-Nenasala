@@ -1,16 +1,30 @@
-﻿import { NavLink, Outlet, useLocation } from "react-router-dom";
+﻿import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Home, BookOpen, ClipboardCheck, Users, Bell, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { api } from "../api/client";
 import logo from "../assets/logo.png";
 import { ProfileMenu } from "../components/ProfileMenu";
-import { useTeachers } from "../data/teacherStore";
 import { toMarkCount, useAssignments } from "../data/assignmentStore";
+import type { Teacher } from "../data/teacherStore";
 
 interface Item {
   to: string;
   label: string;
   icon: LucideIcon;
   end?: boolean;
+}
+
+interface ApiTeacher {
+  id: number;
+  phone: string;
+  user: {
+    name: string;
+    username: string;
+    status: "ACTIVE" | "INACTIVE";
+    createdAt: string;
+  };
+  courses: { id: number; name: string }[];
 }
 
 const items: Item[] = [
@@ -23,23 +37,71 @@ const items: Item[] = [
 
 export default function TeacherLayout() {
   const { user, logout } = useAuth();
-  const teachers = useTeachers();
   const assignments = useAssignments();
   const { pathname } = useLocation();
 
-  const teacher = teachers.find((t) => t.id === user?.teacherId);
+  const [teacher, setTeacher] = useState<Teacher | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!teacher || teacher.status !== "ACTIVE") {
+  useEffect(() => {
+    let active = true;
+
+    async function loadTeacher() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const data = await api<ApiTeacher>("/me/teacher");
+
+        const result: Teacher = {
+          id: data.id,
+          name: data.user.name,
+          regNo: data.user.username,
+          phone: data.phone,
+          status: data.user.status,
+          joined: data.user.createdAt.slice(0, 10),
+          lastLogin: null,
+          notes: "",
+          classes: data.courses.map((course) => course.name),
+        };
+
+        if (active) setTeacher(result);
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load teacher profile.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    if (user?.role === "TEACHER") {
+      void loadTeacher();
+    } else {
+      setLoading(false);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.role]);
+
+  if (loading) {
+    return <p className="p-10 text-center text-sm text-slate-500">Loading teacher account...</p>;
+  }
+
+  if (error || !teacher || teacher.status !== "ACTIVE") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-lg font-semibold">
-            {teacher ? "Your account is inactive" : "We could not find your account"}
+            {error ? "Could not load your account" : teacher ? "Your account is inactive" : "We could not find your account"}
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            {teacher
+            {error || (teacher
               ? "Please contact the Nenasala office."
-              : "Please log out and log in again. If this keeps happening, contact the Nenasala office."}
+              : "Please log out and log in again. If this keeps happening, contact the Nenasala office.")}
           </p>
           <button
             onClick={logout}
@@ -55,7 +117,6 @@ export default function TeacherLayout() {
 
   const toMark = toMarkCount(assignments, teacher.classes);
 
-  // Home stays highlighted while the teacher is inside the lesson pages.
   function isActiveTab(item: Item, routerActive: boolean) {
     if (item.to === "/teacher") return pathname === "/teacher";
     return routerActive;

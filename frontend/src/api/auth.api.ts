@@ -66,10 +66,8 @@ export async function loginRequest(username: string, password: string): Promise<
       method: "POST",
       body: JSON.stringify({ username: username.trim(), password }),
     });
-    if (user.role !== "TEACHER") {
-      sessionStorage.setItem(TOKEN_KEY, token);
-      return user;
-    }
+    sessionStorage.setItem(TOKEN_KEY, token);
+    return user;
   } catch (error) {
     // Only "wrong login" or "server is off" may continue to the sample accounts.
     if (!(error instanceof ApiError) || (error.status !== 401 && error.status !== 0)) throw error;
@@ -241,3 +239,4 @@ export const roleHome: Record<Role, string> = {
   STUDENT: "/student",
   OFFICE: "/office",
 };
+

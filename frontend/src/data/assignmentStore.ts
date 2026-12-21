@@ -10,6 +10,7 @@ export interface SubmissionFile {
 }
 
 export interface Submission {
+  id?: number;
   studentId: number;
   files: SubmissionFile[];
   note: string;
@@ -302,3 +303,4 @@ export const assignmentStore = {
 export function useAssignments() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
+

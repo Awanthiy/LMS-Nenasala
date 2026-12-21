@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OFFICE
+  TEACHER
+  STUDENT
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum PayStatus {
+  PAID
+  UNPAID
+  UPCOMING
+}
+
+enum PayMethod {
+  CASH
+  BANK_TRANSFER
+  OTHER
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  status       Status   @default(ACTIVE)
+  createdAt    DateTime @default(now())
+  student      Student?
+  teacher      Teacher?
+}
+
+model Student {
+  id            Int          @id @default(autoincrement())
+  userId        Int          @unique
+  user          User         @relation(fields: [userId], references: [id])
+  phone         String
+  grade         Int
+  batch         String
+  guardianName  String
+  guardianPhone String
+  notes         String       @default("") @db.Text
+  enrollments   Enrollment[]
+  lessonProgress LessonProgress[]
+}
+
+model Teacher {
+  id      Int      @id @default(autoincrement())
+  userId  Int      @unique
+  user    User     @relation(fields: [userId], references: [id])
+  phone   String
+  courses Course[]
+  lessons Lesson[]
+}
+
+model Course {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  fee         Int
+  description String       @default("")
+  archived    Boolean      @default(false)
+  teachers    Teacher[]
+  lessons     Lesson[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id        Int       @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  active    Boolean   @default(true)
+  student   Student   @relation(fields: [studentId], references: [id])
+  course    Course    @relation(fields: [courseId], references: [id])
+  payments  Payment[]
+
+  @@unique([studentId, courseId])
+}
+
+model Payment {
+  id           Int        @id @default(autoincrement())
+  enrollmentId Int
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id])
+  month        DateTime   @db.Date
+  amount       Int
+  status       PayStatus  @default(UNPAID)
+  method       PayMethod?
+  reference    String?
+  paidAt       DateTime?
+  logs         PaymentLog[]
+
+  @@unique([enrollmentId, month])
+}
+
+model PaymentLog {
+  id        Int        @id @default(autoincrement())
+  at        DateTime   @default(now())
+  action    String
+  paymentId Int
+  payment   Payment    @relation(fields: [paymentId], references: [id])
+  amount    Int
+  method    PayMethod?
+  reference String?
+  reason    String?
+  by        String
+}
+
+model Lesson {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  teacherId Int
+  grade     Int
+  month     String
+  number    Int      @default(0)
+  title     String
+  intro     String   @db.Text
+  goals     Json
+  videos    Json
+  notes     Json
+  published Boolean  @default(false)
+  seq       Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course   Course   @relation(fields: [courseId], references: [id])
+  teacher  Teacher  @relation(fields: [teacherId], references: [id])
+  progress LessonProgress[]
+}
+
+model LessonProgress {
+  id          Int       @id @default(autoincrement())
+  studentId   Int
+  lessonId    Int
+  completed   Boolean   @default(false)
+  readAt      DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+}

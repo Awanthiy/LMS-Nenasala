@@ -7,6 +7,62 @@ import { AppError } from "../utils/appError";
 import { sendSuccess } from "../utils/apiResponse";
 
 const router = Router();
+
+// Teacher can only view students enrolled in the teacher's assigned courses.
+router.get("/teacher", requireRole("TEACHER"), async (_req, res) => {
+  const teacher = await prisma.teacher.findUnique({
+    where: { userId: res.locals.user.id },
+    select: { courses: { select: { id: true } } },
+  });
+
+  if (!teacher) throw new AppError("Teacher profile not found.", 404);
+
+  const courseIds = teacher.courses.map((course) => course.id);
+
+  if (courseIds.length === 0) {
+    sendSuccess(res, []);
+    return;
+  }
+
+  const students = await prisma.student.findMany({
+    where: {
+      user: { status: "ACTIVE" },
+      enrollments: {
+        some: { active: true, courseId: { in: courseIds } },
+      },
+    },
+    select: {
+      id: true,
+      phone: true,
+      grade: true,
+      batch: true,
+      guardianName: true,
+      guardianPhone: true,
+      user: {
+        select: {
+          name: true,
+          username: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+      enrollments: {
+        where: { active: true, courseId: { in: courseIds } },
+        select: {
+          id: true,
+          course: { select: { id: true, name: true } },
+          payments: {
+            orderBy: { month: "asc" },
+            select: { month: true, status: true, amount: true },
+          },
+        },
+      },
+    },
+    orderBy: { id: "asc" },
+  });
+
+  sendSuccess(res, students);
+});
 router.use(requireRole("ADMIN", "OFFICE"));
 
 const PREFIX = "NNS-2027-";
@@ -202,4 +258,5 @@ router.get("/log", requireRole("ADMIN"), async (_req, res) => {
 });
 
 export default router;
+
 

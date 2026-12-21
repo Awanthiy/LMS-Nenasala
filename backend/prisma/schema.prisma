@@ -44,24 +44,28 @@ model User {
 }
 
 model Student {
-  id            Int          @id @default(autoincrement())
-  userId        Int          @unique
-  user          User         @relation(fields: [userId], references: [id])
-  phone         String
-  grade         Int
-  batch         String
-  guardianName  String
-  guardianPhone String
-  notes         String       @default("") @db.Text
-  enrollments   Enrollment[]
+  id                    Int                    @id @default(autoincrement())
+  userId                Int                    @unique
+  user                  User                   @relation(fields: [userId], references: [id])
+  phone                 String
+  grade                 Int
+  batch                 String
+  guardianName          String
+  guardianPhone         String
+  notes                 String                 @default("") @db.Text
+  enrollments           Enrollment[]
+  lessonProgress        LessonProgress[]
+  assignmentSubmissions AssignmentSubmission[]
 }
 
 model Teacher {
-  id      Int      @id @default(autoincrement())
-  userId  Int      @unique
-  user    User     @relation(fields: [userId], references: [id])
-  phone   String
-  courses Course[]
+  id          Int          @id @default(autoincrement())
+  userId      Int          @unique
+  user        User         @relation(fields: [userId], references: [id])
+  phone       String
+  courses     Course[]
+  lessons     Lesson[]
+  assignments Assignment[]
 }
 
 model Course {
@@ -71,7 +75,9 @@ model Course {
   description String       @default("")
   archived    Boolean      @default(false)
   teachers    Teacher[]
+  lessons     Lesson[]
   enrollments Enrollment[]
+  assignments Assignment[]
 }
 
 model Enrollment {
@@ -87,12 +93,12 @@ model Enrollment {
 }
 
 model Payment {
-  id           Int        @id @default(autoincrement())
+  id           Int          @id @default(autoincrement())
   enrollmentId Int
-  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id])
-  month        DateTime   @db.Date
+  enrollment   Enrollment   @relation(fields: [enrollmentId], references: [id])
+  month        DateTime     @db.Date
   amount       Int
-  status       PayStatus  @default(UNPAID)
+  status       PayStatus    @default(UNPAID)
   method       PayMethod?
   reference    String?
   paidAt       DateTime?
@@ -112,4 +118,88 @@ model PaymentLog {
   reference String?
   reason    String?
   by        String
+}
+
+model Lesson {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  teacherId Int
+  grade     Int
+  month     String
+  number    Int      @default(0)
+  title     String
+  intro     String   @db.Text
+  goals     Json
+  videos    Json
+  notes     Json
+  published Boolean  @default(false)
+  seq       Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course   Course           @relation(fields: [courseId], references: [id])
+  teacher  Teacher          @relation(fields: [teacherId], references: [id])
+  progress LessonProgress[]
+}
+
+model LessonProgress {
+  id          Int       @id @default(autoincrement())
+  studentId   Int
+  lessonId    Int
+  completed   Boolean   @default(false)
+  readAt      DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  GRADED
+  RETURNED
+}
+
+model Assignment {
+  id           Int      @id @default(autoincrement())
+  teacherId    Int
+  courseId     Int
+  grade        Int
+  month        String
+  title        String
+  instructions String   @db.Text
+  deadline     DateTime @db.Date
+  maxMarks     Int
+  attachment   Json?
+  published Boolean @default(false)
+  createdBy    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teacher     Teacher                @relation(fields: [teacherId], references: [id])
+  course      Course                 @relation(fields: [courseId], references: [id])
+  submissions AssignmentSubmission[]
+}
+
+model AssignmentSubmission {
+  id           Int              @id @default(autoincrement())
+  assignmentId Int
+  studentId    Int
+  files        Json
+  note         String           @default("") @db.Text
+  submittedAt  DateTime         @default(now())
+  status       SubmissionStatus @default(SUBMITTED)
+  marks        Float?
+  comment      String?          @db.Text
+  markedAt     DateTime?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@index([status])
 }

@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -12,19 +12,67 @@ import {
   Users,
 } from "lucide-react";
 import { Modal } from "../../components/Modal";
+import { api } from "../../api/client";
 import { inputClass } from "../../components/StudentParts";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
 import { CURRENT_MONTH, MONTHS, fmtDate, todayISO, useStudents } from "../../data/studentStore";
 import {
-  assignmentStore,
   isOverdue,
-  useAssignments,
   type Assignment,
   type AssignmentInput,
 } from "../../data/assignmentStore";
 
 type ModalState = null | { kind: "form"; editing?: Assignment } | { kind: "delete"; id: number };
-type WithGrade = Assignment & { grade?: number };
+type WithGrade = Assignment & { grade?: number; published?: boolean };
+type ApiAssignment = {
+  id: number;
+  course: { name: string };
+  grade?: number | null;
+  month: string;
+  title: string;
+  instructions: string;
+  deadline: string;
+  maxMarks: number;
+  createdAt: string;
+  createdBy: string;
+  published: boolean;
+  submissions?: Array<{
+    studentId: number;
+    files: unknown;
+    note?: string | null;
+    submittedAt: string;
+    status: "SUBMITTED" | "GRADED" | "RETURNED";
+    marks?: number | null;
+    comment?: string | null;
+    markedAt?: string | null;
+  }>;
+};
+
+function mapApiAssignment(a: ApiAssignment): WithGrade {
+  return {
+    id: a.id,
+    course: a.course.name,
+    grade: a.grade ?? undefined,
+    month: a.month,
+    title: a.title,
+    instructions: a.instructions,
+    deadline: a.deadline.slice(0, 10),
+    maxMarks: a.maxMarks,
+    createdAt: a.createdAt,
+    createdBy: String(a.createdBy ?? ""),
+    published: a.published,
+    submissions: (a.submissions ?? []).map((s) => ({
+      studentId: s.studentId,
+      files: (Array.isArray(s.files) ? s.files : []) as Assignment["submissions"][number]["files"],
+      note: s.note ?? "",
+      submittedAt: s.submittedAt,
+      status: s.status,
+      marks: s.marks ?? undefined,
+      comment: s.comment ?? undefined,
+      markedAt: s.markedAt ?? undefined,
+    })),
+  };
+}
 
 const GRADES = [6, 7, 8, 9, 10, 11];
 const MARK_CHOICES = [10, 20, 25, 50, 100];
@@ -378,7 +426,39 @@ function AssignmentForm({
 export default function TeacherAssignments() {
   const teacher = useTeacherContext();
   const students = useStudents();
-  const all = useAssignments();
+  const [all, setAll] = useState<Assignment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
+
+  async function loadAssignments() {
+    try {
+      setApiError("");
+      const data = await api<ApiAssignment[]>("/assignments");
+      setAll(data.map(mapApiAssignment));
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Could not load assignments.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  async function togglePublish(a: Assignment) {
+    try {
+      setApiError("");
+      const published = (a as WithGrade).published === true;
+      await api(`/assignments/${a.id}/publish`, {
+        method: "PATCH",
+        body: JSON.stringify({ published: !published }),
+      });
+      await loadAssignments();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Could not update publishing status.");
+    }
+  }
+  useEffect(() => {
+    void loadAssignments();
+  }, []);
 
   const [grade, setGrade] = useState<number>(8);
   const [month, setMonth] = useState<string>(MONTHS.includes(CURRENT_MONTH) ? CURRENT_MONTH : MONTHS[0]);
@@ -421,6 +501,15 @@ export default function TeacherAssignments() {
 
   return (
     <div className="w-full space-y-6">
+      {apiError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {apiError}
+        </div>
+      )}
+      {loading && (
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Loading assignments...</p>
+      )}
+
       <section className="rounded-3xl border border-emerald-100 bg-emerald-50 px-5 py-5 sm:px-7">
         <span className="rounded-full bg-emerald-200/70 px-3 py-1 text-xs font-semibold text-emerald-900">Grade {grade}</span>
         <h1 className="mt-2 text-2xl font-bold text-emerald-950">{subject} assignments</h1>
@@ -530,6 +619,16 @@ export default function TeacherAssignments() {
                   Edit
                 </button>
 
+                <button
+                  onClick={() => void togglePublish(a)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
+                    (a as WithGrade).published
+                      ? "border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  }`}
+                >
+                  {(a as WithGrade).published ? "Unpublish" : "Publish"}
+                </button>
                 <div className="relative ml-auto">
                   <button
                     onClick={() => setMenuId(menuId === a.id ? null : a.id)}
@@ -582,12 +681,38 @@ export default function TeacherAssignments() {
             defaultMonth={month}
             studentCount={studentCount}
             onCancel={() => setModal(null)}
-            onSave={(input) => {
-              if (modal.editing) assignmentStore.update(modal.editing.id, input as AssignmentInput);
-              else assignmentStore.add(input as AssignmentInput, teacher.name);
-              setGrade(input.grade);
-              setMonth(input.month);
-              setModal(null);
+            onSave={async (input) => {
+              try {
+                setApiError("");
+                const payload = {
+                  course: input.course,
+                  grade: input.grade,
+                  month: input.month,
+                  title: input.title,
+                  instructions: input.instructions,
+                  deadline: input.deadline,
+                  maxMarks: input.maxMarks,
+                };
+
+                if (modal.editing) {
+                  await api(`/assignments/${modal.editing.id}`, {
+                    method: "PATCH",
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await api("/assignments", {
+                    method: "POST",
+                    body: JSON.stringify(payload),
+                  });
+                }
+
+                await loadAssignments();
+                setGrade(input.grade);
+                setMonth(input.month);
+                setModal(null);
+              } catch (error) {
+                setApiError(error instanceof Error ? error.message : "Could not save assignment.");
+              }
             }}
           />
         </Modal>
@@ -606,9 +731,15 @@ export default function TeacherAssignments() {
               Cancel
             </button>
             <button
-              onClick={() => {
-                assignmentStore.remove(deleting.id);
-                setModal(null);
+              onClick={async () => {
+                try {
+                  setApiError("");
+                  await api(`/assignments/${deleting.id}`, { method: "DELETE" });
+                  await loadAssignments();
+                  setModal(null);
+                } catch (error) {
+                  setApiError(error instanceof Error ? error.message : "Could not delete assignment.");
+                }
               }}
               className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
             >
@@ -620,3 +751,4 @@ export default function TeacherAssignments() {
     </div>
   );
 }
+

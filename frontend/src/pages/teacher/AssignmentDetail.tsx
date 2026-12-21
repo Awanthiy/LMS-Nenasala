@@ -1,15 +1,15 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
+import { api } from "../../api/client";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock, FileImage, FileText, Lock, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { inputClass } from "../../components/StudentParts";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { fmtDate, fmtDateTime, useStudents, type Student } from "../../data/studentStore";
+import { fmtDate, fmtDateTime, type Student } from "../../data/studentStore";
 import { isOpen } from "../../data/portalStore";
 import {
-  assignmentStore,
   formatMarks,
   isOverdue,
-  useAssignments,
+
   type Assignment,
   type Submission,
   type SubmissionFile,
@@ -18,6 +18,105 @@ import { samplePage } from "../../utils/samplePage";
 
 type RowStatus = "TOMARK" | "MARKED" | "RETURNED" | "NONE" | "LOCKED";
 type Filter = "ALL" | "TOMARK" | "MARKED" | "RETURNED" | "NONE";
+type ApiSubmission = {
+  id: number;
+  studentId: number;
+  files: unknown;
+  note: string;
+  submittedAt: string;
+  status: "SUBMITTED" | "GRADED" | "RETURNED";
+  marks: number | null;
+  comment: string | null;
+  markedAt: string | null;
+};
+
+type ApiAssignment = {
+  id: number;
+  courseId: number;
+  grade: number | null;
+  month: string;
+  title: string;
+  instructions: string;
+  deadline: string;
+  maxMarks: number;
+  createdAt: string;
+  attachment: unknown;
+  course: { id: number; name: string };
+  teacher?: { user?: { name?: string } };
+  submissions: ApiSubmission[];
+};
+
+type ApiStudent = {
+  id: number;
+  phone: string;
+  grade: number;
+  batch: string;
+  guardianName: string;
+  guardianPhone: string;
+  user: {
+    name: string;
+    username: string;
+    status: "ACTIVE" | "INACTIVE";
+    createdAt: string;
+  };
+  enrollments: {
+    id: number;
+    course: { id: number; name: string };
+    payments: { month: string; status: string; amount: number }[];
+  }[];
+};
+
+function mapApiStudent(s: ApiStudent): Student {
+  return {
+    id: s.id,
+    name: s.user.name,
+    regNo: s.user.username,
+    phone: s.phone,
+    batch: s.batch,
+    grade: s.grade,
+    status: s.user.status,
+    joined: s.user.createdAt,
+    guardianName: s.guardianName,
+    guardianPhone: s.guardianPhone,
+    lastLogin: null,
+    notes: "",
+    enrollments: s.enrollments.map((e) => ({
+      course: e.course.name,
+      payments: e.payments.map((p) => ({
+        month: new Date(p.month).toISOString().slice(0, 7),
+        status: p.status,
+        amount: p.amount,
+      })),
+    })),
+  } as unknown as Student;
+}
+
+function mapApiAssignment(a: ApiAssignment): Assignment {
+  return {
+    id: a.id,
+    course: a.course.name,
+    month: a.month,
+    grade: a.grade ?? undefined,
+    title: a.title,
+    instructions: a.instructions,
+    deadline: a.deadline,
+    maxMarks: a.maxMarks,
+    createdAt: a.createdAt,
+    createdBy: a.teacher?.user?.name ?? "",
+    attachment: a.attachment as Assignment["attachment"],
+    submissions: (a.submissions ?? []).map((s) => ({
+      id: s.id,
+      studentId: s.studentId,
+      files: (s.files ?? []) as SubmissionFile[],
+      note: s.note ?? "",
+      submittedAt: s.submittedAt,
+      status: s.status,
+      marks: s.marks ?? undefined,
+      comment: s.comment ?? undefined,
+      markedAt: s.markedAt ?? undefined,
+    })),
+  };
+}
 
 interface Row {
   student: Student;
@@ -156,6 +255,7 @@ function Review({
   const [marks, setMarks] = useState(submission.marks !== undefined ? String(submission.marks) : "");
   const [comment, setComment] = useState(submission.comment ?? "");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const value = marks.trim() === "" ? null : Number(marks);
   const num = value ?? 0;
@@ -164,18 +264,50 @@ function Review({
   const late = submission.submittedAt.slice(0, 10) > a.deadline;
   const alreadyMarked = submission.status === "GRADED";
 
-  function save() {
+  async function save() {
     if (value === null || !Number.isFinite(value)) return setError("Rate the work first: enter the marks.");
     if (value < 0 || value > a.maxMarks) return setError(`Marks must be between 0 and ${a.maxMarks}.`);
     if (Math.abs(value * 10 - Math.round(value * 10)) > 1e-9) return setError("Use at most one decimal place, like 7.5.");
-    assignmentStore.mark(a.id, student.id, value, comment.trim());
-    onDone();
+
+    setError("");
+    setSaving(true);
+    try {
+      await api(`/assignments/${a.id}/submissions/${submission.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          marks: value,
+          comment: comment.trim(),
+          status: "GRADED",
+        }),
+      });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save marks. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function sendBack() {
+  async function sendBack() {
     if (comment.trim().length < 5) return setError("Write a note that tells the student what to fix.");
-    assignmentStore.sendBack(a.id, student.id, comment.trim());
-    onDone();
+
+    setError("");
+    setSaving(true);
+    try {
+      await api(`/assignments/${a.id}/submissions/${submission.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          marks: submission.marks ?? 0,
+          comment: comment.trim(),
+          status: "RETURNED",
+        }),
+      });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not return this submission. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -329,6 +461,7 @@ function Review({
             <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <button
                 type="button"
+                disabled={saving}
                 onClick={save}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
               >
@@ -337,6 +470,7 @@ function Review({
               </button>
               <button
                 type="button"
+                disabled={saving}
                 onClick={sendBack}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-300 px-4 py-2.5 text-sm font-semibold text-violet-700 hover:bg-violet-50"
               >
@@ -355,13 +489,49 @@ function Review({
 export default function TeacherAssignmentDetail() {
   const teacher = useTeacherContext();
   const { id } = useParams();
-  const all = useAssignments();
-  const students = useStudents();
+  const [all, setAll] = useState<Assignment[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  async function loadData() {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [assignmentData, studentData] = await Promise.all([
+        api<ApiAssignment[]>("/assignments"),
+        api<ApiStudent[]>("/students/teacher"),
+      ]);
+      setAll(assignmentData.map(mapApiAssignment));
+      setStudents(studentData.map(mapApiStudent));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load assignment data.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadData();
+  }, []);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [reviewId, setReviewId] = useState<number | null>(null);
 
   const assignment = all.find((a) => a.id === Number(id));
+
+  if (loading) {
+    return <p className="py-10 text-center text-sm text-slate-500">Loading assignment data...</p>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        {loadError}
+        <button onClick={() => void loadData()} className="ml-3 font-semibold underline">Try again</button>
+      </div>
+    );
+  }
 
   if (!assignment || !teacher.classes.includes(assignment.course)) {
     return (
@@ -529,3 +699,6 @@ export default function TeacherAssignmentDetail() {
     </div>
   );
 }
+
+
+

@@ -1,9 +1,11 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { requireRole } from "../middleware/auth";
 import { AppError } from "../utils/appError";
+import { nextNumber } from "../utils/numbering";
+import { getSettings } from "../utils/settings";
 import { sendSuccess } from "../utils/apiResponse";
 
 const router = Router();
@@ -39,9 +41,8 @@ router.post("/", admin, async (req, res) => {
   const ids = [...new Set(body.courseIds)];
   await checkCourses(ids);
 
-  const last = await prisma.user.findFirst({ where: { username: { startsWith: PREFIX } }, orderBy: { username: "desc" } });
-  const next = Number(/(\d+)$/.exec(last?.username ?? "")?.[1] ?? 0) + 1;
-  const username = PREFIX + String(next).padStart(4, "0");
+  const username = await nextNumber((await getSettings()).teacherPrefix, 4);
+
 
   const teacher = await prisma.teacher.create({
     data: {

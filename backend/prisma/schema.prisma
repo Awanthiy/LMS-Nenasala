@@ -44,6 +44,7 @@ model User {
 }
 
 model Student {
+  quizAttempts          QuizAttempt[]
   id                    Int                    @id @default(autoincrement())
   userId                Int                    @unique
   user                  User                   @relation(fields: [userId], references: [id])
@@ -69,6 +70,7 @@ model Teacher {
 }
 
 model Course {
+  quizzes     Quiz[]
   id          Int          @id @default(autoincrement())
   name        String       @unique
   fee         Int
@@ -174,7 +176,7 @@ model Assignment {
   deadline     DateTime @db.Date
   maxMarks     Int
   attachment   Json?
-  published Boolean @default(false)
+  published    Boolean  @default(false)
   createdBy    String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -202,4 +204,93 @@ model AssignmentSubmission {
   @@unique([assignmentId, studentId])
   @@index([studentId])
   @@index([status])
+}
+
+enum Audience {
+  ALL
+  STUDENTS
+  TEACHERS
+  COURSE
+  UNPAID
+  GRADE
+}
+
+enum Sender {
+  OFFICE
+  TEACHER
+}
+
+enum ActivityKind {
+  PAYMENT
+  STUDENT
+  PASSWORD
+}
+
+model Setting {
+  id            Int    @id
+  name          String @default("Nenasala")
+  phone         String @default("")
+  email         String @default("")
+  address       String @default("")
+  currency      String @default("LKR")
+  defaultFee    Int    @default(2500)
+  studentPrefix String @default("NNS-2027-")
+  teacherPrefix String @default("TCH-")
+}
+
+model Quiz {
+  id          Int           @id @default(autoincrement())
+  courseId    Int
+  course      Course        @relation(fields: [courseId], references: [id])
+  grade       Int
+  month       String
+  title       String
+  questions   String        @db.LongText
+  createdById Int
+  createdAt   DateTime      @default(now())
+  attempts    QuizAttempt[]
+
+  @@index([courseId])
+}
+
+model QuizAttempt {
+  id        Int      @id @default(autoincrement())
+  quizId    Int
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  score     Int
+  total     Int
+  answers   String   @db.LongText
+  at        DateTime @default(now())
+
+  @@unique([quizId, studentId])
+}
+
+model Message {
+  id           Int      @id @default(autoincrement())
+  title        String
+  body         String   @db.Text
+  audience     Audience
+  course       String?
+  courses      String?  @db.LongText
+  grades       String?  @db.LongText
+  studentIds   String?  @db.LongText
+  recipients   Int
+  sender       Sender
+  senderName   String
+  senderUserId Int
+  sentAt       DateTime @default(now())
+}
+
+model Activity {
+  id       Int          @id @default(autoincrement())
+  kind     ActivityKind
+  text     String
+  byUserId Int
+  byName   String
+  byRole   Role
+  at       DateTime     @default(now())
+  read     Boolean      @default(false)
+  link     String?
 }

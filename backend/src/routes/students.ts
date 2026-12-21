@@ -1,9 +1,12 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { requireRole } from "../middleware/auth";
 import { AppError } from "../utils/appError";
+import { nextNumber } from "../utils/numbering";
+import { logStudentActivity } from "../utils/activity";
+import { getSettings } from "../utils/settings";
 import { sendSuccess } from "../utils/apiResponse";
 
 const router = Router();
@@ -100,11 +103,8 @@ router.post("/", async (req, res) => {
   const courses = await prisma.course.findMany({ where: { id: { in: ids }, archived: false } });
   if (courses.length !== ids.length) throw new AppError("Unknown course selected.");
 
-  const last = await prisma.user.findFirst({
-    where: { username: { startsWith: PREFIX } },
-    orderBy: { username: "desc" },
-  });
-  const username = regNo || PREFIX + String(Number(last?.username.slice(-4) ?? 0) + 1).padStart(4, "0");
+  const username = regNo || (await nextNumber((await getSettings()).studentPrefix, 4));
+
   const now = new Date();
   const month = firstMonth
     ? new Date(`${firstMonth}-01T00:00:00Z`)
@@ -132,6 +132,7 @@ router.post("/", async (req, res) => {
     },
     include,
   });
+  await logStudentActivity(res.locals.user, "STUDENT", student.id, "Registered a new student");
   sendSuccess(res, student, "Student created", 201);
 });
 
@@ -159,6 +160,7 @@ router.patch("/:id", async (req, res) => {
     where: { id: idOf(req.params.id) },
     data: { ...details, user: { update: { name, status, passwordHash } } },
   });
+  if (password) await logStudentActivity(res.locals.user, "PASSWORD", idOf(req.params.id), "Reset a student password");
   sendSuccess(res, null);
 });
 
@@ -215,6 +217,7 @@ router.post("/:id/pay", async (req, res) => {
     if (!changed.count) throw new AppError("This month is already paid.", 409);
     await tx.paymentLog.create({ data: { ...details, action: "PAID", paymentId: payment.id, by: res.locals.user.name } });
   });
+  await logStudentActivity(res.locals.user, "PAYMENT", enrollment.studentId, `Marked ${body.course} ${body.month} as paid`);
   sendSuccess(res, null);
 });
 

@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -29,7 +29,7 @@ router.post("/login", async (req, res) => {
   if (user.status !== "ACTIVE") throw new AppError("Your account is inactive.", 403);
   failures.delete(key);
 
-  const token = jwt.sign({ sub: String(user.id) }, env.JWT_SECRET, { expiresIn: "8h" });
+  const token = jwt.sign({ sub: String(user.id) }, env.JWT_SECRET, { algorithm: "HS256", expiresIn: "8h" });
   sendSuccess(res, { token, user: { id: user.id, name: user.name, username: user.username, role: user.role, studentId: user.student?.id, teacherId: user.teacher?.id } });
 });
 

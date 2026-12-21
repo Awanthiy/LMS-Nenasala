@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
@@ -141,32 +141,24 @@ router.post("/", requireRole("TEACHER"), async (req, res) => {
   sendSuccess(res, assignment, "Assignment created successfully.", 201);
 });
 
-
 // Publish or unpublish an assignment.
 router.patch("/:id/publish", requireRole("TEACHER"), async (req, res) => {
   const id = idOf(req.params.id);
   const body = z.object({ published: z.boolean() }).parse(req.body);
-
   const teacher = await getTeacher(res.locals.user.id);
   const assignment = await prisma.assignment.findUnique({ where: { id } });
-
   if (!assignment) throw new AppError("Assignment not found.", 404);
   if (assignment.teacherId !== teacher.id) {
     throw new AppError("You are not allowed to publish this assignment.", 403);
   }
-
   const updated = await prisma.assignment.update({
     where: { id },
     data: { published: body.published },
     include: { course: true },
   });
-
-  sendSuccess(
-    res,
-    updated,
-    body.published ? "Assignment published successfully." : "Assignment unpublished successfully."
-  );
+  sendSuccess(res, updated, body.published ? "Assignment published successfully." : "Assignment unpublished successfully.");
 });
+
 // Students see only assignments for their active, paid classes and their own submissions.
 router.get("/student", requireRole("STUDENT"), async (_req, res) => {
   const student = await getStudent(res.locals.user.id);
@@ -349,4 +341,3 @@ router.delete("/:id", requireRole("TEACHER"), async (req, res) => {
 });
 
 export default router;
-

@@ -13,7 +13,7 @@ export function requireRole(...roles: Role[]) {
 
     let id: number;
     try {
-      id = Number((jwt.verify(token, env.JWT_SECRET) as jwt.JwtPayload).sub);
+      id = Number((jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as jwt.JwtPayload).sub);
     } catch {
       throw new AppError("Your session has expired. Please log in again.", 401);
     }

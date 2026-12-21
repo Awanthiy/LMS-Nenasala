@@ -1,4 +1,6 @@
-﻿import express from "express";
+import express from "express";
+import path from "node:path";
+import { UPLOAD_DIR } from "./utils/files";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -8,11 +10,13 @@ import { errorHandler, notFound } from "./middleware/errorHandler";
 
 const app = express();
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
+// Uploaded photos and PDFs. File names are random, so a link only works for people who were given it.
+app.use("/uploads", express.static(UPLOAD_DIR, { index: false, dotfiles: "deny" }));
 app.use("/api", routes);
 
 app.use(notFound);

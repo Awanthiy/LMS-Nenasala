@@ -1,4 +1,4 @@
-﻿import { AssignmentCard } from "../../components/AssignmentCard";
+import { AssignmentCard } from "../../components/AssignmentCard";
 import { QuizCard } from "../../components/QuizCard";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -126,7 +126,7 @@ function LessonContent({ lesson, classLink }: { lesson: Lesson; classLink: strin
                       </p>
                     </div>
                     <button
-                      onClick={() => setNotice(true)}
+                      onClick={() => (n.fileUrl ? window.open(n.fileUrl, "_blank", "noopener") : setNotice(true))}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100"
                     >
                       <Download size={14} />

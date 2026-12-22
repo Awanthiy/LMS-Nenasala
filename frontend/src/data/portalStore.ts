@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { MONTHS, thisMonthSummary, type PayStatus, type Student } from "./studentStore";
 import type { SentMessage } from "./notificationStore";
 
@@ -154,6 +154,15 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+// While a real student is logged in, finished lessons are also saved on the server.
+export type PortalChange = { type: "done"; lessonId: number; completed: boolean };
+
+let sync: ((change: PortalChange) => void) | null = null;
+
+export function setPortalSync(fn: typeof sync) {
+  sync = fn;
+}
+
 let state: PortalState = clone(initial);
 const listeners = new Set<() => void>();
 
@@ -178,10 +187,17 @@ export const portalStore = {
     commit(clone(initial));
   },
 
+  // Replaces the finished-lessons list with the one from the server.
+  setDone(done: Record<number, number[]>) {
+    commit({ ...state, done });
+  },
+
   toggleDone(studentId: number, lessonId: number) {
     const current = state.done[studentId] ?? [];
-    const next = current.includes(lessonId) ? current.filter((x) => x !== lessonId) : [...current, lessonId];
+    const completed = !current.includes(lessonId);
+    const next = completed ? [...current, lessonId] : current.filter((x) => x !== lessonId);
     commit({ ...state, done: { ...state.done, [studentId]: next } });
+    sync?.({ type: "done", lessonId, completed });
   },
 
   markRead(studentId: number, ids: number[]) {

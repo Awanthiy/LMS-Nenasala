@@ -26,7 +26,21 @@ export interface Quiz {
 
 export type QuizInput = Omit<Quiz, "id" | "attempts">;
 
-let quizzes: Quiz[] = [
+// While a real account is logged in, these changes are also sent to the server.
+export type QuizChange =
+  | { type: "refresh" }
+  | { type: "add"; input: QuizInput }
+  | { type: "remove"; id: number }
+  | { type: "attempt"; id: number; answers: number[] };
+
+let sync: ((change: QuizChange) => void) | null = null;
+
+export function setQuizSync(fn: typeof sync) {
+  sync = fn;
+}
+
+// Sample data only. Real quizzes come from the server.
+const initial: Quiz[] = [
   {
     id: 1,
     course: "Science",
@@ -41,6 +55,12 @@ let quizzes: Quiz[] = [
     attempts: [],
   },
 ];
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+let quizzes: Quiz[] = clone(initial);
 let nextId = 2;
 const listeners = new Set<() => void>();
 
@@ -50,11 +70,20 @@ function set(next: Quiz[]) {
 }
 
 export const quizStore = {
+  reset() {
+    if (sync) sync({ type: "refresh" });
+    else set(clone(initial));
+  },
+  replace(list: Quiz[]) {
+    set(list);
+  },
   add(input: QuizInput) {
     set([...quizzes, { ...input, id: nextId++, attempts: [] }]);
+    sync?.({ type: "add", input });
   },
   remove(id: number) {
     set(quizzes.filter((q) => q.id !== id));
+    sync?.({ type: "remove", id });
   },
   attempt(id: number, studentId: number, answers: number[]) {
     set(
@@ -66,6 +95,7 @@ export const quizStore = {
         return { ...q, attempts: [...others, entry] };
       })
     );
+    sync?.({ type: "attempt", id, answers });
   },
 };
 

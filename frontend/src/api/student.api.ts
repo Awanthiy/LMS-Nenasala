@@ -3,6 +3,8 @@ import { loadCourseData } from "./course.api";
 import { loadTeacherData } from "./teacher.api";
 import { loadUserData } from "./user.api";
 import { loadSettingsData } from "./settings.api";
+import { loadLessonData } from "./lesson.api";
+import { loadCourseworkData } from "./coursework.api";
 import {
   CURRENT_MONTH,
   MONTHS,
@@ -183,6 +185,8 @@ export async function loadStudentData(user: User | null) {
   await loadTeacherData(user);
   await loadUserData(user);
   await loadSettingsData(user);
+  await loadLessonData(user);
+  await loadCourseworkData(user);
   setStudentSync(null);
   studentStore.reset();
   replacePaymentLog([]);

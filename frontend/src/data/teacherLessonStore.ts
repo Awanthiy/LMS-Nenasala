@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { MONTHS } from "./studentStore";
 import { lessons as sharedLessons, type Lesson, type LessonNote, type LessonVideo } from "./portalStore";
 
@@ -17,6 +17,20 @@ export interface LessonInput {
   goals: string[];
   videos: LessonVideo[];
   notes: LessonNote[];
+}
+
+// While a real account is logged in, every change below is also sent to the server.
+export type LessonChange =
+  | { type: "refresh" }
+  | { type: "add"; input: LessonInput; published: boolean }
+  | { type: "update"; id: number; input: LessonInput; published: boolean }
+  | { type: "publish"; id: number; published: boolean }
+  | { type: "remove"; id: number };
+
+let sync: ((change: LessonChange) => void) | null = null;
+
+export function setLessonSync(fn: typeof sync) {
+  sync = fn;
 }
 
 function clone<T>(value: T): T {
@@ -104,7 +118,12 @@ function commit(next: TeacherLesson[]) {
 
 export const teacherLessonStore = {
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
+  },
+
+  replace(list: TeacherLesson[]) {
+    commit(list);
   },
 
   add(input: LessonInput, published: boolean): TeacherLesson {
@@ -116,19 +135,23 @@ export const teacherLessonStore = {
       ...input,
     };
     commit([...state, lesson]);
+    sync?.({ type: "add", input, published });
     return lesson;
   },
 
   update(id: number, input: LessonInput, published: boolean) {
     commit(state.map((l) => (l.id === id ? { ...l, ...input, published } : l)));
+    sync?.({ type: "update", id, input, published });
   },
 
   setPublished(id: number, published: boolean) {
     commit(state.map((l) => (l.id === id ? { ...l, published } : l)));
+    sync?.({ type: "publish", id, published });
   },
 
   remove(id: number) {
     commit(state.filter((l) => l.id !== id));
+    sync?.({ type: "remove", id });
   },
 };
 

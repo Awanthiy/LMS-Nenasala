@@ -1,4 +1,4 @@
-﻿import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, ClipboardList, FileText, ListChecks, Plus, Upload, X } from "lucide-react";
 import { YouTubePlayer } from "../../components/YouTubePlayer";
@@ -306,7 +306,7 @@ function LessonForm({
     if (editing) teacherLessonStore.update(editing.id, input, publish);
     else teacherLessonStore.add(input, publish);
 
-    parsedAsn.forEach((a) => assignmentStore.add(a, teacher.name));
+    parsedAsn.forEach((a) => assignmentStore.add(a, teacher.name, publish));
     if (parsedQuiz) quizStore.add(parsedQuiz);
 
     navigate(`/teacher/subjects?grade=${grade}&month=${encodeURIComponent(month)}`);

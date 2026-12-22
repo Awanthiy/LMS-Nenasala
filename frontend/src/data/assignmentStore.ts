@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { MONTHS, todayISO } from "./studentStore";
 
 export type SubmissionStatus = "SUBMITTED" | "GRADED" | "RETURNED";
@@ -55,6 +55,19 @@ function dayOffset(days: number) {
 
 function ago(hours: number) {
   return new Date(Date.now() - hours * 3600 * 1000).toISOString();
+}
+
+// While a real account is logged in, these changes are also sent to the server.
+export type AssignmentChange =
+  | { type: "refresh" }
+  | { type: "add"; input: AssignmentInput; published: boolean }
+  | { type: "remove"; id: number }
+  | { type: "submit"; id: number; files: SubmissionFile[]; note: string };
+
+let sync: ((change: AssignmentChange) => void) | null = null;
+
+export function setAssignmentSync(fn: typeof sync) {
+  sync = fn;
 }
 
 function clone<T>(value: T): T {
@@ -221,10 +234,15 @@ export function formatMarks(n: number) {
 
 export const assignmentStore = {
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
   },
 
-  add(input: AssignmentInput, teacherName: string): Assignment {
+  replace(list: Assignment[]) {
+    commit(list);
+  },
+
+  add(input: AssignmentInput, teacherName: string, published = true): Assignment {
     const a: Assignment = {
       id: Date.now(),
       course: input.course,
@@ -240,6 +258,7 @@ export const assignmentStore = {
       submissions: [],
     };
     commit([...state, a]);
+    sync?.({ type: "add", input, published });
     return a;
   },
 
@@ -258,9 +277,11 @@ export const assignmentStore = {
 
   remove(id: number) {
     commit(state.filter((a) => a.id !== id));
+    sync?.({ type: "remove", id });
   },
 
   submit(id: number, studentId: number, files: SubmissionFile[], note: string) {
+    sync?.({ type: "submit", id, files, note });
     patch(id, (a) => {
       const entry: Submission = {
         studentId,

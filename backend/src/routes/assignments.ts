@@ -21,6 +21,7 @@ const fileSchema = z.object({
   name: z.string().trim().min(1).max(255),
   url: z.string().trim().min(1).max(2000),
   type: z.string().max(100).optional(),
+  kind: z.enum(["image", "pdf"]).optional(),
   size: z.number().nonnegative().optional(),
 });
 

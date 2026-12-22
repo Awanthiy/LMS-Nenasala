@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock, FileImage, FileText, Lock, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
@@ -103,7 +103,7 @@ function mapApiAssignment(a: ApiAssignment): Assignment {
     maxMarks: a.maxMarks,
     createdAt: a.createdAt,
     createdBy: a.teacher?.user?.name ?? "",
-    attachment: a.attachment as Assignment["attachment"],
+    attachment: (Array.isArray(a.attachment) ? a.attachment[0] : a.attachment) as Assignment["attachment"],
     submissions: (a.submissions ?? []).map((s) => ({
       id: s.id,
       studentId: s.studentId,

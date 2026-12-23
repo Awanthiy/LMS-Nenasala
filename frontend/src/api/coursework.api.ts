@@ -9,7 +9,7 @@ import {
 import { quizStore, setQuizSync, type Quiz, type QuizChange } from "../data/quizStore";
 import type { User } from "../types";
 
-const API_URL = import.meta.env?.VITE_API_URL ?? "http://localhost:5000/api";
+const API_URL = import.meta.env.DEV ? "http://localhost:5000/api" : "/api";
 
 interface UploadedFile {
   name: string;

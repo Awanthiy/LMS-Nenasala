@@ -1,1 +1,1 @@
-{ "rewrites": [{ "source": "/uploads/(.*)", "destination": "https://lms-nenasala-bchi8xm8r-awanthiys-projects.vercel.app/uploads/$1" }, { "source": "/(.*)", "destination": "/index.html" }] }
+{ "rewrites": [{ "source": "/api/(.*)", "destination": "https://lms-nenasala.vercel.app/api/$1" }, { "source": "/uploads/(.*)", "destination": "https://lms-nenasala.vercel.app/uploads/$1" }, { "source": "/(.*)", "destination": "/index.html" }] }

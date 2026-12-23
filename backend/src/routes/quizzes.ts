@@ -26,7 +26,10 @@ const schema = z.object({
   month: z.string().trim().refine((v) => monthNameDate(v) !== null, "Month must look like March 2027."),
   title: z.string().trim().min(3).max(120),
   questions: z.array(question).min(1).max(50),
-});
+  opensAt: z.iso.datetime().optional(),
+  closesAt: z.iso.datetime().optional(),
+  minutes: z.number().int().min(1).max(300).optional(),
+}).refine((q) => !q.opensAt || !q.closesAt || q.opensAt < q.closesAt, "The closing time must be after the opening time.");
 
 type Question = { text: string; options: string[]; correct: number };
 type Ctx = Awaited<ReturnType<typeof studentContext>>;
@@ -54,15 +57,19 @@ function shape(q: Row, studentView: boolean, locked = false) {
     at: a.at.toISOString(),
   }));
   // A student only sees the right answers after they have tried the quiz.
-  const showAnswers = !studentView || attempts.length > 0;
+  const showAnswers = !studentView || attempts.some((a) => a.answers.length > 0);
+  const notOpen = studentView && q.opensAt !== null && q.opensAt.getTime() > Date.now();
   return {
+    opensAt: q.opensAt?.toISOString(),
+    closesAt: q.closesAt?.toISOString(),
+    minutes: q.minutes ?? undefined,
     id: q.id,
     course: q.course.name,
     grade: q.grade,
     month: q.month,
     title: q.title,
     locked,
-    questions: locked ? [] : questions.map((x) => (showAnswers ? x : { text: x.text, options: x.options })),
+    questions: locked || notOpen ? [] : questions.map((x) => (showAnswers ? x : { text: x.text, options: x.options })),
     attempts,
   };
 }
@@ -96,6 +103,9 @@ router.post("/", teacherOnly, async (req, res) => {
       title: body.title,
       questions: toJson(body.questions),
       createdById: res.locals.user.id,
+      opensAt: body.opensAt,
+      closesAt: body.closesAt,
+      minutes: body.minutes,
     },
     include: baseInclude,
   });
@@ -110,24 +120,42 @@ router.delete("/:id", teacherOnly, async (req, res) => {
   sendSuccess(res, null);
 });
 
-// The server marks the quiz. A new attempt replaces the old one.
-router.post("/:id/attempt", requireRole("STUDENT"), async (req, res) => {
-  const { answers } = z.object({ answers: z.array(z.number().int().min(0).max(5)) }).parse(req.body);
+// A student gets one attempt. Starting saves an empty attempt, so leaving or refreshing uses it up.
+router.post("/:id/start", requireRole("STUDENT"), async (req, res) => {
   const ctx = await studentContext(res.locals.user.id);
   const quiz = await prisma.quiz.findUnique({ where: { id: idOf(req.params.id) } });
   if (!quiz || !ctx.courseIds.includes(quiz.courseId) || quiz.grade !== ctx.student.grade) throw new AppError("Quiz not found.", 404);
   if (!paid(ctx, quiz)) throw new AppError("This month is not paid yet.", 403);
+  if (quiz.opensAt && quiz.opensAt.getTime() > Date.now()) throw new AppError("This quiz is not open yet.", 403);
+  if (quiz.closesAt && quiz.closesAt.getTime() < Date.now()) throw new AppError("This quiz is closed.", 403);
+  const where = { quizId_studentId: { quizId: quiz.id, studentId: ctx.student.id } };
+  if (await prisma.quizAttempt.findUnique({ where })) throw new AppError("You have already used your attempt.", 409);
+  const total = fromJson<Question[]>(quiz.questions, []).length;
+  await prisma.quizAttempt.create({ data: { quizId: quiz.id, studentId: ctx.student.id, score: 0, total, answers: toJson([]) } });
+  sendSuccess(res, null);
+});
+
+// The server marks the quiz. -1 means the question was not answered.
+router.post("/:id/attempt", requireRole("STUDENT"), async (req, res) => {
+  const { answers } = z.object({ answers: z.array(z.number().int().min(-1).max(5)) }).parse(req.body);
+  const ctx = await studentContext(res.locals.user.id);
+  const quiz = await prisma.quiz.findUnique({ where: { id: idOf(req.params.id) } });
+  if (!quiz || !ctx.courseIds.includes(quiz.courseId) || quiz.grade !== ctx.student.grade) throw new AppError("Quiz not found.", 404);
+  if (!paid(ctx, quiz)) throw new AppError("This month is not paid yet.", 403);
+  if (quiz.opensAt && quiz.opensAt.getTime() > Date.now()) throw new AppError("This quiz is not open yet.", 403);
+  if (quiz.closesAt && quiz.closesAt.getTime() < Date.now()) throw new AppError("This quiz is closed.", 403);
 
   const questions = fromJson<Question[]>(quiz.questions, []);
   if (answers.length !== questions.length) throw new AppError("Please answer every question.");
   const score = questions.reduce((n, q, i) => n + (answers[i] === q.correct ? 1 : 0), 0);
   const at = new Date();
 
-  await prisma.quizAttempt.upsert({
-    where: { quizId_studentId: { quizId: quiz.id, studentId: ctx.student.id } },
-    update: { score, total: questions.length, answers: toJson(answers), at },
-    create: { quizId: quiz.id, studentId: ctx.student.id, score, total: questions.length, answers: toJson(answers), at },
-  });
+  const where = { quizId_studentId: { quizId: quiz.id, studentId: ctx.student.id } };
+  const started = await prisma.quizAttempt.findUnique({ where });
+  if (!started || fromJson<number[]>(started.answers, []).length > 0) throw new AppError("This attempt is already finished.", 409);
+  // The attempt was created when the quiz started. 30 seconds are allowed for a slow connection.
+  if (quiz.minutes && at.getTime() - started.at.getTime() > quiz.minutes * 60000 + 30000) throw new AppError("Time is over.", 403);
+  await prisma.quizAttempt.update({ where, data: { score, total: questions.length, answers: toJson(answers), at } });
   sendSuccess(res, { score, total: questions.length, answers, at: at.toISOString(), correct: questions.map((q) => q.correct) });
 });
 

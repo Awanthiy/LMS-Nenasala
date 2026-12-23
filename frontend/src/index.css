@@ -20,3 +20,44 @@ body {
 html {
   font-size: 14px;
 }
+
+/* Orange highlight in every dropdown list (Chrome and Edge). Other browsers keep their own list. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    cursor: pointer;
+  }
+  /* Some pages draw their own arrow, so the browser's one is hidden there. */
+  select.appearance-none::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    border: 1px solid #fed7aa;
+    border-radius: 0.5rem;
+    background: #fff;
+    padding: 0.25rem;
+    max-height: 18rem;
+    box-shadow: 0 10px 25px rgb(15 23 42 / 0.12);
+  }
+  select option {
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  select option::checkmark {
+    display: none;
+  }
+  select option:hover,
+  select option:focus {
+    background: #ffedd5;
+  }
+  select option:checked {
+    background: #f97316;
+    color: #fff;
+  }
+}

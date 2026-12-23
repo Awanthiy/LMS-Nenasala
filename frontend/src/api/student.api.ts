@@ -1,3 +1,4 @@
+import { upload } from "./coursework.api";
 import { api } from "./client";
 import { loadCourseData } from "./course.api";
 import { loadTeacherData } from "./teacher.api";
@@ -5,10 +6,11 @@ import { loadUserData } from "./user.api";
 import { loadSettingsData } from "./settings.api";
 import { loadLessonData } from "./lesson.api";
 import { loadCourseworkData } from "./coursework.api";
+import { loadMessageData } from "./message.api";
+import { loadProfileData } from "./profile.api";
 import {
   CURRENT_MONTH,
-  MONTHS,
-  getStudents,
+  NEXT_MONTH,
   replacePaymentLog,
   setStudentSync,
   studentStore,
@@ -48,6 +50,7 @@ function monthKey(name: string) {
 
 function toStudent(s: ApiStudent): Student {
   return {
+    photo: (s as { photo?: string }).photo ?? undefined,
     id: s.id,
     name: s.user.name,
     regNo: s.user.username,
@@ -99,7 +102,12 @@ export async function createStudent(input: StudentInput, classes: string[], pass
       month: monthKey(CURRENT_MONTH),
     }),
   });
-  return { ...toStudent(saved), photo: input.photo };
+  let photo = input.photo;
+  if (photo?.startsWith("data:")) {
+    photo = await savePhoto(photo);
+    await api(`/students/${saved.id}`, { method: "PATCH", body: JSON.stringify({ photo }) });
+  }
+  return { ...toStudent(saved), photo };
 }
 
 interface ApiLog {
@@ -135,15 +143,25 @@ async function fetchPaymentLog(): Promise<PaymentLogEntry[]> {
   }));
 }
 
-function send(change: Exclude<StudentChange, { type: "refresh" }>) {
+// A photo picked in the form is a long data link. Upload it and keep only the short address.
+async function savePhoto(photo: string) {
+  const blob = await (await fetch(photo)).blob();
+  return (await upload(new File([blob], "student-photo", { type: blob.type }))).url;
+}
+
+async function send(change: Exclude<StudentChange, { type: "refresh" }>) {
   const path = `/students/${change.id}`;
   const call = (url: string, method: string, body: unknown) => api(url, { method, body: JSON.stringify(body) });
 
   switch (change.type) {
     case "edit":
-      return call(path, "PATCH", change.body);
+    {
+      const body: Record<string, unknown> = { ...change.body };
+      if (typeof body.photo === "string" && body.photo.startsWith("data:")) body.photo = await savePhoto(body.photo);
+      return call(path, "PATCH", body);
+    }
     case "enroll":
-      return call(`${path}/courses`, "POST", { course: change.course, month: monthKey(CURRENT_MONTH), next: monthKey(MONTHS[3]) });
+      return call(`${path}/courses`, "POST", { course: change.course, month: monthKey(CURRENT_MONTH), next: monthKey(NEXT_MONTH) });
     case "unenroll":
       return call(`${path}/courses`, "DELETE", { course: change.course });
     case "pay": {
@@ -161,8 +179,7 @@ let pending = 0;
 async function refresh() {
   const [list, log] = await Promise.all([fetchStudents(), fetchPaymentLog()]);
   if (pending > 0) return; // a newer change will refresh again
-  // Photos are not saved on the server yet, so keep the ones already on screen.
-  studentStore.replace(list.map((s) => ({ ...s, photo: getStudents().find((o) => o.id === s.id)?.photo })));
+  studentStore.replace(list);
   replacePaymentLog(log);
 }
 
@@ -187,6 +204,8 @@ export async function loadStudentData(user: User | null) {
   await loadSettingsData(user);
   await loadLessonData(user);
   await loadCourseworkData(user);
+  await loadMessageData(user);
+  await loadProfileData(user);
   setStudentSync(null);
   studentStore.reset();
   replacePaymentLog([]);

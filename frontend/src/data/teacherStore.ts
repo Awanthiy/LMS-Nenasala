@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { courseNames, todayISO, type Status } from "./studentStore";
 
 export interface Teacher {
@@ -23,7 +23,7 @@ export interface TeacherInput {
 // While a real account is logged in, every change below is also sent to the server.
 export type TeacherChange =
   | { type: "refresh" }
-  | { type: "edit"; id: number; body: { name?: string; phone?: string; status?: Status } }
+  | { type: "edit"; id: number; body: { name?: string; phone?: string; status?: Status; notes?: string; photo?: string | null } }
   | { type: "courses"; id: number; classes: string[] };
 
 let sync: ((change: TeacherChange) => void) | null = null;
@@ -135,7 +135,11 @@ export const teacherStore = {
 
   update(id: number, input: TeacherInput) {
     patch(id, (t) => ({ ...t, name: input.name, phone: input.phone, photo: "photo" in input ? input.photo : t.photo }));
-    sync?.({ type: "edit", id, body: { name: input.name, phone: input.phone } });
+    sync?.({
+      type: "edit",
+      id,
+      body: { name: input.name, phone: input.phone, ...("photo" in input ? { photo: input.photo ?? null } : {}) },
+    });
   },
 
   setStatus(id: number, status: Status) {
@@ -143,9 +147,10 @@ export const teacherStore = {
     sync?.({ type: "edit", id, body: { status } });
   },
 
-  // Notes are not saved in the database yet, so they stay on this screen only.
+  // Notes are private to the admin and are saved in the database.
   setNotes(id: number, notes: string) {
     patch(id, (t) => ({ ...t, notes }));
+    sync?.({ type: "edit", id, body: { notes } });
   },
 
   assign(id: number, course: string) {

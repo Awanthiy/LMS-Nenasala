@@ -200,6 +200,9 @@ async function refreshQuizzes() {
       month: q.month,
       title: q.title,
       questions: q.questions,
+      opensAt: q.opensAt,
+      closesAt: q.closesAt,
+      minutes: q.minutes,
       attempts: q.attempts.map((a) => ({
         studentId: a.studentId,
         score: a.score,

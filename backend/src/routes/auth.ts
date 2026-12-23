@@ -28,6 +28,7 @@ router.post("/login", async (req, res) => {
   }
   if (user.status !== "ACTIVE") throw new AppError("Your account is inactive.", 403);
   failures.delete(key);
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
   const token = jwt.sign({ sub: String(user.id) }, env.JWT_SECRET, { algorithm: "HS256", expiresIn: "8h" });
   sendSuccess(res, { token, user: { id: user.id, name: user.name, username: user.username, role: user.role, studentId: user.student?.id, teacherId: user.teacher?.id } });
@@ -38,6 +39,12 @@ router.post("/password", requireRole(), async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: res.locals.user.id } });
   if (!(await bcrypt.compare(body.current, user.passwordHash))) throw new AppError("The current password is wrong.");
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(body.next, 12) } });
+  // Tell the admin that an office password changed. The password itself is never saved in readable form.
+  if (user.role === "OFFICE") {
+    await prisma.activity
+      .create({ data: { kind: "PASSWORD", text: `Password changed by office account ${user.username}`, byUserId: user.id, byName: user.name, byRole: user.role, link: "/admin/users" } })
+      .catch((error) => console.error("Could not save activity:", error));
+  }
   sendSuccess(res, null);
 });
 

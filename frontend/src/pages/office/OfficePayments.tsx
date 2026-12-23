@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -36,7 +36,7 @@ import {
 } from "../../data/studentStore";
 
 // Sample data only. Set to false once this page is connected to real data to hide the "Sample data" badge.
-const IS_SAMPLE_DATA = true;
+const IS_SAMPLE_DATA = false;
 
 const PAGE_SIZE = 10;
 

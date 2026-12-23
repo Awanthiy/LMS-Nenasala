@@ -116,7 +116,7 @@ router.post("/", requireRole("ADMIN", "TEACHER"), async (req, res) => {
   let courses = body.courses ?? [];
 
   if (user.role === "TEACHER") {
-    if (body.audience !== "COURSE" && body.audience !== "GRADE" && body.audience !== "STUDENTS") {
+    if (body.audience !== "ALL" && body.audience !== "COURSE" && body.audience !== "GRADE" && body.audience !== "STUDENTS") {
       throw new AppError("Teachers can only message their own students.", 403);
     }
     const teacher = await prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, include: { courses: { select: { name: true } } } });
@@ -165,6 +165,21 @@ router.delete("/:id", requireRole("ADMIN", "TEACHER"), async (req, res) => {
     throw new AppError("You can only delete your own messages.", 403);
   }
   await prisma.message.delete({ where: { id: message.id } });
+  sendSuccess(res, null);
+});
+
+// Which messages this student has opened.
+router.get("/read", requireRole("STUDENT"), async (_req, res) => {
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: res.locals.user.id } });
+  const rows = await prisma.messageRead.findMany({ where: { studentId: student.id }, select: { messageId: true } });
+  sendSuccess(res, rows.map((r) => r.messageId));
+});
+
+router.post("/read", requireRole("STUDENT"), async (req, res) => {
+  const { ids } = z.object({ ids: z.array(z.number().int().positive()).max(2000) }).parse(req.body);
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: res.locals.user.id } });
+  const messages = await prisma.message.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  await prisma.messageRead.createMany({ data: messages.map((m) => ({ messageId: m.id, studentId: student.id })), skipDuplicates: true });
   sendSuccess(res, null);
 });
 

@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { activityStore } from "./activityStore";
 
 export type Status = "ACTIVE" | "INACTIVE";
@@ -103,8 +103,22 @@ export const methodLabels: Record<PayMethod, string> = {
 
 const REG_PREFIX = "NNS-2027-";
 const BATCH = "2027-A";
-export const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027"];
-export const CURRENT_MONTH = MONTHS[2];
+// The month the Nenasala started using this system ("YYYY-MM"). Months before it are not listed.
+const START_MONTH = "2026-12";
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const labelOf = (index: number) => `${MONTH_NAMES[index % 12]} ${Math.floor(index / 12)}`;
+
+// Months are counted in UTC so they always match the server.
+const today = new Date();
+const thisIndex = today.getUTCFullYear() * 12 + today.getUTCMonth();
+const [startYear, startMonth] = START_MONTH.split("-").map(Number);
+const startIndex = Math.min(startYear * 12 + (startMonth - 1), thisIndex);
+const lastIndex = Math.max(thisIndex + 1, startIndex + 3); // always list the next month, and at least four months
+
+export const MONTHS = Array.from({ length: lastIndex - startIndex + 1 }, (_, i) => labelOf(startIndex + i));
+export const CURRENT_MONTH = labelOf(thisIndex);
+export const NEXT_MONTH = labelOf(thisIndex + 1);
 
 export const GRADES = [6, 7, 8, 9, 10, 11];
 
@@ -393,7 +407,8 @@ export const studentStore = {
       guardianPhone: input.guardianPhone,
     }));
     const { name, phone, grade, guardianName, guardianPhone } = input;
-    sync?.({ type: "edit", id, body: { name, phone, grade, guardianName, guardianPhone } });
+    const photo = "photo" in input ? { photo: input.photo ?? null } : {};
+    sync?.({ type: "edit", id, body: { name, phone, grade, guardianName, guardianPhone, ...photo } });
   },
 
   setPassword(id: number, password: string) {

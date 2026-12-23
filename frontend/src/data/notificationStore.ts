@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type Audience = "ALL" | "STUDENTS" | "TEACHERS" | "COURSE" | "UNPAID" | "GRADE";
 export type Sender = "OFFICE" | "TEACHER";
@@ -40,6 +40,15 @@ export function senderLabel(m: SentMessage) {
 
 function hoursAgo(h: number) {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
+}
+
+// While a real account is logged in, these changes are also sent to the server.
+export type MessageChange = { type: "refresh" } | { type: "send"; input: MessageInput } | { type: "remove"; id: number };
+
+let sync: ((change: MessageChange) => void) | null = null;
+
+export function setMessageSync(fn: typeof sync) {
+  sync = fn;
 }
 
 function clone<T>(value: T): T {
@@ -134,7 +143,12 @@ function commit(next: SentMessage[]) {
 
 export const notificationStore = {
   reset() {
-    commit(clone(initial));
+    if (sync) sync({ type: "refresh" });
+    else commit(clone(initial));
+  },
+
+  replace(list: SentMessage[]) {
+    commit(list);
   },
 
   send(input: MessageInput): SentMessage {
@@ -153,11 +167,13 @@ export const notificationStore = {
       senderName: input.senderName ?? "Nenasala office",
     };
     commit([msg, ...state]);
+    sync?.({ type: "send", input });
     return msg;
   },
 
   remove(id: number) {
     commit(state.filter((m) => m.id !== id));
+    sync?.({ type: "remove", id });
   },
 };
 

@@ -1,4 +1,4 @@
-﻿import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   Camera,
   Trash2,
@@ -12,9 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { changePasswordRequest } from "../../api/auth.api";
+import { saveProfileToServer } from "../../api/profile.api";
 
-// Sample data only. Saving is stored on this device (localStorage) until the backend is ready.
-const IS_SAMPLE_DATA = true;
+// The profile is saved on the server. This device keeps a copy so the page opens fast.
+const IS_SAMPLE_DATA = false;
 const STORAGE_KEY = "office-profile";
 const MAX_PHOTO_MB = 2;
 
@@ -41,6 +43,7 @@ function loadProfile(): Partial<Profile> {
 function saveProfile(p: Profile) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    void saveProfileToServer(p);
   } catch {
     /* storage full or blocked: ignore */
   }
@@ -266,7 +269,7 @@ export default function OfficeSettings() {
     setSaved(clean);
     setForm(clean);
     saveProfile(clean);
-    setDetailsMsg({ kind: "ok", text: "Details saved on this device. They will sync once the backend is ready." });
+    setDetailsMsg({ kind: "ok", text: "Details saved." });
   }
 
   function onChangePassword(e: FormEvent) {
@@ -278,11 +281,15 @@ export default function OfficeSettings() {
     if (next === current) return setPwMsg({ kind: "error", text: "New password must be different from the current one." });
     if (next !== confirm) return setPwMsg({ kind: "error", text: "New password and confirmation do not match." });
 
-    // TODO: call the change-password API here once the backend is ready.
+    if (user) {
+      changePasswordRequest(user.id, current, next)
+        .then(() => setPwMsg({ kind: "ok", text: "Password changed." }))
+        .catch((error: Error) => setPwMsg({ kind: "error", text: error.message }));
+    }
     setCurrent("");
     setNext("");
     setConfirm("");
-    setPwMsg({ kind: "ok", text: "Password form is valid. Changing passwords will work once the backend is ready." });
+    setPwMsg({ kind: "ok", text: "Changing your password..." });
   }
 
   const initial = (form.name || user?.name || "O").charAt(0).toUpperCase();

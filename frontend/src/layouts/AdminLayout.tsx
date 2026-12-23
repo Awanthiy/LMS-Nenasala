@@ -21,7 +21,8 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
 import { setCurrentActor } from "../data/studentStore";
-import { setActor, useActivity } from "../data/activityStore";
+import { activityStore, setActor, useActivity } from "../data/activityStore";
+import { timeAgo } from "../data/dashboardStats";
 
 interface NavItem {
   to: string;
@@ -54,7 +55,9 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const unread = useActivity().filter((a) => !a.read).length;
+  const activity = useActivity();
+  const unread = activity.filter((a) => !a.read).length;
+  const [bellOpen, setBellOpen] = useState(false);
 
 
   const initial = user?.name?.charAt(0).toUpperCase();
@@ -165,8 +168,10 @@ export default function AdminLayout() {
                 <Search size={19} />
               </button>
 
+              <div className="relative">
               <button
-                onClick={() => navigate("/admin")}
+                onClick={() => setBellOpen((o) => !o)}
+                aria-expanded={bellOpen}
                 className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 aria-label={unread > 0 ? unread + " new notifications" : "Notifications"}
                 title="Notifications"
@@ -178,6 +183,45 @@ export default function AdminLayout() {
                   </span>
                 )}
               </button>
+                {bellOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setBellOpen(false)} />
+                    <div className="fixed left-3 right-3 top-[76px] z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <p className="text-sm font-semibold text-slate-900">Notifications</p>
+                        {unread > 0 && (
+                          <button onClick={() => activityStore.markAllRead()} className="text-xs font-semibold text-brand-700 hover:underline">
+                            Mark all as read
+                          </button>
+                        )}
+                      </div>
+                      {activity.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-sm text-slate-500">No notifications yet.</p>
+                      ) : (
+                        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+                          {activity.slice(0, 15).map((a) => (
+                            <li key={a.id}>
+                              <button
+                                onClick={() => {
+                                  activityStore.markRead(a.id);
+                                  setBellOpen(false);
+                                  if (a.link) navigate(a.link);
+                                }}
+                                className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${a.read ? "" : "bg-brand-50/40"}`}
+                              >
+                                <p className={`text-sm ${a.read ? "text-slate-600" : "font-medium text-slate-900"}`}>{a.text}</p>
+                                <p className="mt-0.5 text-xs text-slate-400">
+                                  {a.by} · {timeAgo(a.at)}
+                                </p>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
 
               <div className="hidden h-7 w-px bg-slate-200 sm:block" />
 

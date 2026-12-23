@@ -1,67 +1,19 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
-  BookOpen,
   Wallet,
   UserPlus,
-  Check,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
   ArrowUpRight,
-  X,
-  type LucideIcon,
+  Ban,
 } from "lucide-react";
 import { StatCard } from "../../components/StatCard";
 import { DonutChart } from "../../components/DonutChart";
-
-// Sample data only. Real data will come from the API later.
-// Set to false once the dashboard is connected to real data to hide the "Sample data" badge.
-const IS_SAMPLE_DATA = true;
-
-const TOTAL_STUDENTS = 128;
-const BASE_PAID = 105;
-const BASE_UNPAID = TOTAL_STUDENTS - BASE_PAID;
-const MONTHLY_FEE = 5000;
-
-interface UnpaidStudent {
-  name: string;
-  regNo: string;
-  course: string;
-  months: number; // how many months are unpaid
-}
-
-const initialUnpaid: UnpaidStudent[] = [
-  { name: "Kavindu Perera", regNo: "NNS-2027-0012", course: "Science", months: 1 },
-  { name: "Nethmi Silva", regNo: "NNS-2027-0019", course: "Science", months: 2 },
-  { name: "Sahan Fernando", regNo: "NNS-2027-0024", course: "Tamil", months: 1 },
-  { name: "Dilini Jayasinghe", regNo: "NNS-2027-0031", course: "Tamil", months: 1 },
-  { name: "Ravindu Kumara", regNo: "NNS-2027-0047", course: "English", months: 3 },
-];
-
-type Tone = "brand" | "green" | "sky" | "violet";
-
-interface Activity {
-  id: number;
-  icon: LucideIcon;
-  tone: Tone;
-  text: string;
-  time: string;
-}
-
-const toneClass: Record<Tone, string> = {
-  brand: "bg-brand-50 text-brand-700",
-  green: "bg-green-50 text-green-700",
-  sky: "bg-sky-50 text-sky-700",
-  violet: "bg-violet-50 text-violet-700",
-};
-
-const initialActivity: Activity[] = [
-  { id: 1, icon: Wallet, tone: "green", text: "Payment recorded for Nethmi Silva", time: "2 hours ago" },
-  { id: 2, icon: UserPlus, tone: "brand", text: "New student added: Hansini Rathnayake", time: "Yesterday" },
-  { id: 4, icon: BookOpen, tone: "violet", text: "Lesson uploaded: Photosynthesis (Science)", time: "2 days ago" },
-];
+import { paymentSnapshot, percent, timeAgo } from "../../data/dashboardStats";
+import { CURRENT_MONTH, outstandingItems, studentStore, usePaymentLog, useStudents } from "../../data/studentStore";
 
 const quickActions = [
   { to: "/office/students/new", label: "Add student", icon: UserPlus },
@@ -77,131 +29,57 @@ function monthsLabel(months: number) {
 }
 
 function OverdueText({ months }: { months: number }) {
-  return (
-    <span className={months > 1 ? "font-medium text-rose-700" : "text-slate-600"}>{monthsLabel(months)}</span>
-  );
+  return <span className={months > 1 ? "font-medium text-rose-700" : "text-slate-600"}>{monthsLabel(months)}</span>;
 }
 
-function MarkPaidButton({ onClick }: { onClick: () => void }) {
+function RecordLink({ id }: { id: number }) {
   return (
-    <button
-      onClick={onClick}
+    <Link
+      to={`/office/students/${id}`}
       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
     >
-      <Check size={14} />
-      Mark paid
-    </button>
-  );
-}
-
-function ConfirmPaidDialog({
-  student,
-  month,
-  onCancel,
-  onConfirm,
-}: {
-  student: UnpaidStudent;
-  month: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-      onClick={onCancel}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-paid-title"
-        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-          <Check size={22} />
-        </div>
-        <h3 id="confirm-paid-title" className="mt-3 text-base font-semibold">
-          Mark {student.name} as paid?
-        </h3>
-        <p className="mt-1 text-sm text-slate-600">
-          This will record a payment of {money(student.months * MONTHLY_FEE)} up to {month}. Please make sure the
-          money was received at the office.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-          >
-            Yes, mark as paid
-          </button>
-        </div>
-      </div>
-    </div>
+      <Wallet size={14} />
+      Record payment
+    </Link>
   );
 }
 
 export default function OfficeDashboard() {
-  const [unpaidList, setUnpaidList] = useState(initialUnpaid);
-  const [markedPaid, setMarkedPaid] = useState(0);
-  const [activity, setActivity] = useState<Activity[]>(initialActivity);
+  const students = useStudents();
+  const log = usePaymentLog();
   const [refreshing, setRefreshing] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [confirming, setConfirming] = useState<UnpaidStudent | null>(null);
 
-  const paidStudents = BASE_PAID + markedPaid;
-  const unpaidStudents = BASE_UNPAID - markedPaid;
-  const paidPercent = Math.round((paidStudents / TOTAL_STUDENTS) * 100);
-  const unpaidPercent = 100 - paidPercent;
-  const outstanding = unpaidStudents * MONTHLY_FEE;
+  const pay = paymentSnapshot(students);
+  const paidPercent = percent(pay.paid, pay.counted);
+  const unpaidPercent = pay.counted > 0 ? 100 - paidPercent : 0;
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const joinedThisMonth = students.filter((s) => s.joined.startsWith(thisMonth)).length;
 
-  const month = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
-
-  function markPaid(regNo: string) {
-    const student = unpaidList.find((s) => s.regNo === regNo);
-    setUnpaidList((list) => list.filter((s) => s.regNo !== regNo));
-    setMarkedPaid((n) => n + 1);
-    if (student) {
-      setActivity((list) => [
-        { id: Date.now(), icon: Wallet, tone: "green", text: `Payment recorded for ${student.name}`, time: "Just now" },
-        ...list,
-      ]);
-    }
-  }
+  // One row for each student who still owes money, with the amount and how many months are overdue.
+  const unpaidList = pay.unpaid.map((s) => {
+    const items = outstandingItems(s);
+    return {
+      id: s.id,
+      name: s.name,
+      regNo: s.regNo,
+      course: [...new Set(items.map((i) => i.course))].join(", "),
+      amount: items.reduce((sum, i) => sum + i.amount, 0),
+      months: Math.max(...s.enrollments.map((e) => e.payments.filter((p) => p.status === "UNPAID").length), 1),
+    };
+  });
+  const shown = unpaidList.slice(0, 8);
+  const recent = log.slice(0, 6);
 
   function refresh() {
     setRefreshing(true);
-    setUnpaidList(initialUnpaid);
-    setMarkedPaid(0);
-    setActivity(initialActivity);
-    setNotice("");
+    studentStore.reset();
     setTimeout(() => setRefreshing(false), 600);
   }
 
   return (
     <div className="w-full space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
-          Overview for {month}
-          {IS_SAMPLE_DATA && (
-            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-              Sample data
-            </span>
-          )}
-        </p>
+        <p className="text-sm text-slate-500">Overview for {CURRENT_MONTH}</p>
 
         <div className="flex gap-2">
           <button
@@ -214,34 +92,24 @@ export default function OfficeDashboard() {
         </div>
       </div>
 
-      {notice && (
-        <div className="flex items-start justify-between gap-3 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
-          <span>{notice}</span>
-          <button onClick={() => setNotice("")} aria-label="Dismiss" className="shrink-0 text-brand-700">
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-        {/* Only "Total students" is a real change (+6), so only it keeps an arrow. */}
         <StatCard
           label="Total students"
-          value={TOTAL_STUDENTS}
+          value={pay.total}
           icon={Users}
-          note="+6 this month"
-          noteIcon={ArrowUpRight}
+          note={joinedThisMonth > 0 ? `+${joinedThisMonth} this month` : `${pay.active} active`}
+          noteIcon={joinedThisMonth > 0 ? ArrowUpRight : CheckCircle2}
           noteTone="good"
         />
 
         <StatCard
           label="Unpaid this month"
-          value={unpaidStudents}
+          value={pay.unpaid.length}
           icon={Wallet}
           tint="bg-rose-50 text-rose-700"
-          note={unpaidStudents > 0 ? "Require follow-up" : "Everyone has paid"}
-          noteIcon={unpaidStudents > 0 ? AlertTriangle : CheckCircle2}
-          noteTone={unpaidStudents > 0 ? "warn" : "good"}
+          note={pay.unpaid.length > 0 ? "Require follow-up" : "Everyone has paid"}
+          noteIcon={pay.unpaid.length > 0 ? AlertTriangle : CheckCircle2}
+          noteTone={pay.unpaid.length > 0 ? "warn" : "good"}
         />
       </div>
 
@@ -258,13 +126,13 @@ export default function OfficeDashboard() {
             </Link>
           </div>
 
-          {unpaidList.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">No more students in this sample list.</p>
+          {shown.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">No unpaid students for {CURRENT_MONTH}.</p>
           ) : (
             <>
               <ul className="divide-y divide-slate-100 md:hidden">
-                {unpaidList.map((s) => (
-                  <li key={s.regNo} className="flex items-center gap-3 py-3">
+                {shown.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 py-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
                       {s.name.charAt(0)}
                     </div>
@@ -274,12 +142,12 @@ export default function OfficeDashboard() {
                         {s.regNo} &middot; {s.course}
                       </p>
                       <p className="truncate text-xs">
-                        <span className="font-semibold text-slate-700">{money(s.months * MONTHLY_FEE)}</span>
+                        <span className="font-semibold text-slate-700">{money(s.amount)}</span>
                         <span className="text-slate-400"> &middot; </span>
                         <OverdueText months={s.months} />
                       </p>
                     </div>
-                    <MarkPaidButton onClick={() => setConfirming(s)} />
+                    <RecordLink id={s.id} />
                   </li>
                 ))}
               </ul>
@@ -297,20 +165,17 @@ export default function OfficeDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {unpaidList.map((s) => (
-                      <tr
-                        key={s.regNo}
-                        className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0"
-                      >
+                    {shown.map((s) => (
+                      <tr key={s.id} className="border-b border-slate-100 transition hover:bg-slate-50 last:border-0">
                         <td className="py-3 font-medium">{s.name}</td>
                         <td className="py-3 text-slate-600">{s.regNo}</td>
                         <td className="py-3 text-slate-600">{s.course}</td>
-                        <td className="py-3 font-semibold text-slate-800">{money(s.months * MONTHLY_FEE)}</td>
+                        <td className="py-3 font-semibold text-slate-800">{money(s.amount)}</td>
                         <td className="py-3">
                           <OverdueText months={s.months} />
                         </td>
                         <td className="py-3 text-right">
-                          <MarkPaidButton onClick={() => setConfirming(s)} />
+                          <RecordLink id={s.id} />
                         </td>
                       </tr>
                     ))}
@@ -321,7 +186,7 @@ export default function OfficeDashboard() {
           )}
 
           <p className="mt-auto border-t border-slate-100 pt-3 text-xs text-slate-500">
-            Showing {unpaidList.length} of {unpaidStudents} unpaid students
+            Showing {shown.length} of {unpaidList.length} unpaid students
           </p>
         </section>
 
@@ -332,10 +197,10 @@ export default function OfficeDashboard() {
           <div className="mx-auto w-full max-w-[200px]">
             <DonutChart
               segments={[
-                { label: "Paid", value: paidStudents, strokeClass: "stroke-emerald-500" },
-                { label: "Unpaid", value: unpaidStudents, strokeClass: "stroke-rose-400" },
+                { label: "Paid", value: pay.paid, strokeClass: "stroke-emerald-500" },
+                { label: "Unpaid", value: pay.unpaid.length, strokeClass: "stroke-rose-400" },
               ]}
-              centerValue={TOTAL_STUDENTS}
+              centerValue={pay.counted}
               centerLabel="Students"
             />
           </div>
@@ -354,30 +219,43 @@ export default function OfficeDashboard() {
           </ul>
 
           <div className="mt-auto grid grid-cols-1 gap-3 border-t border-slate-100 pt-4">
-
             <div>
               <p className="text-xs text-slate-500">Outstanding</p>
-              <p className="text-sm font-semibold text-rose-700">{money(outstanding)}</p>
+              <p className="text-sm font-semibold text-rose-700">{money(pay.outstanding)}</p>
             </div>
           </div>
         </section>
       </div>
 
-      {/* Row 3: recent activity + quick actions */}
+      {/* Row 3: recent payments + quick actions */}
       <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:items-start">
         <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
-          <h2 className="mb-3 font-semibold">Recent activity</h2>
-          <ul className="divide-y divide-slate-100">
-            {activity.slice(0, 6).map(({ id, icon: Icon, tone, text, time }) => (
-              <li key={id} className="flex items-center gap-3 py-3">
-                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneClass[tone]}`}>
-                  <Icon size={17} />
-                </div>
-                <p className="min-w-0 flex-1 text-sm text-slate-700">{text}</p>
-                <span className="shrink-0 text-xs text-slate-400">{time}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="mb-3 font-semibold">Recent payments</h2>
+          {recent.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">No payments recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {recent.map((e) => {
+                const voided = e.action === "VOIDED";
+                const Icon = voided ? Ban : Wallet;
+                return (
+                  <li key={e.id} className="flex items-center gap-3 py-3">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                        voided ? "bg-rose-50 text-rose-700" : "bg-green-50 text-green-700"
+                      }`}
+                    >
+                      <Icon size={17} />
+                    </div>
+                    <p className="min-w-0 flex-1 text-sm text-slate-700">
+                      {voided ? "Payment voided for" : "Payment recorded for"} {e.studentName} ({e.course}, {e.month})
+                    </p>
+                    <span className="shrink-0 text-xs text-slate-400">{timeAgo(e.at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -396,19 +274,6 @@ export default function OfficeDashboard() {
           </div>
         </section>
       </div>
-
-      {confirming && (
-        <ConfirmPaidDialog
-          student={confirming}
-          month={month}
-          onCancel={() => setConfirming(null)}
-          onConfirm={() => {
-            markPaid(confirming.regNo);
-            setConfirming(null);
-          }}
-        />
-      )}
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   Send,
   Globe,
@@ -20,7 +20,7 @@ import { useTeachers } from "../../data/teacherStore";
 import { notificationStore, senderLabel, useNotifications, type Audience } from "../../data/notificationStore";
 
 // Sample data only. Set to false once this page is connected to real data to hide the "Sample data" badge.
-const IS_SAMPLE_DATA = true;
+const IS_SAMPLE_DATA = false;
 
 const MAX_LENGTH = 500;
 
@@ -258,7 +258,7 @@ export default function AdminNotifications() {
     });
     setTitle("");
     setMessage("");
-    setNotice(`Sent to ${people(recipientCount)}. This is sample data, so nothing is delivered yet.`);
+    setNotice(`Sent to ${people(recipientCount)}. They will see it on their Messages.`);
   }
 
   function refresh() {

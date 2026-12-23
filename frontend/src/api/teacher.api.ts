@@ -1,10 +1,10 @@
 ﻿import { api, TOKEN_KEY } from "./client";
 import { setMockPassword } from "./auth.api";
 import { courseSettled } from "./course.api";
+import { upload } from "./coursework.api";
 import { getCourses } from "../data/courseStore";
 import type { Status } from "../data/studentStore";
 import {
-  getTeachers,
   setTeacherSync,
   teacherStore,
   type Teacher,
@@ -16,7 +16,9 @@ import type { User } from "../types";
 interface ApiTeacher {
   id: number;
   phone: string;
-  user: { name: string; username: string; status: Status; createdAt: string };
+  photo?: string | null;
+  notes?: string;
+  user: { name: string; username: string; status: Status; createdAt: string; lastLoginAt?: string | null };
   courses: { id: number; name: string }[];
 }
 
@@ -28,8 +30,9 @@ function toTeacher(t: ApiTeacher): Teacher {
     phone: t.phone,
     status: t.user.status,
     joined: t.user.createdAt.slice(0, 10),
-    lastLogin: null, // the server does not save this yet
-    notes: "", // the server does not save this yet
+    lastLogin: t.user.lastLoginAt ?? null,
+    notes: t.notes ?? "",
+    photo: t.photo ?? undefined,
     classes: t.courses.map((c) => c.name),
   };
 }
@@ -41,6 +44,12 @@ function courseIds(names: string[]) {
     if (!course) throw new Error(`"${name}" is not in the database yet.`);
     return course.id;
   });
+}
+
+// A photo picked in the form is a long data link. Upload it and keep only the short address.
+async function savePhoto(photo: string) {
+  const blob = await (await fetch(photo)).blob();
+  return (await upload(new File([blob], "teacher-photo", { type: blob.type }))).url;
 }
 
 export async function fetchTeachers() {
@@ -64,14 +73,24 @@ export async function createTeacher(input: TeacherInput, classes: string[], pass
       courseIds: courseIds(classes),
     }),
   });
-  const teacher = { ...toTeacher(saved), photo: input.photo };
+
+  let photo = input.photo;
+  if (photo?.startsWith("data:")) {
+    photo = await savePhoto(photo);
+    await api(`/teachers/${saved.id}`, { method: "PATCH", body: JSON.stringify({ photo }) });
+  }
+
+  const teacher = { ...toTeacher(saved), photo };
   teacherStore.insert(teacher);
   return teacher;
 }
 
 async function send(change: Exclude<TeacherChange, { type: "refresh" }>) {
   if (change.type === "edit") {
-    return api(`/teachers/${change.id}`, { method: "PATCH", body: JSON.stringify(change.body) });
+    const body = { ...change.body };
+    if (typeof body.photo === "string" && body.photo.startsWith("data:")) body.photo = await savePhoto(body.photo);
+    else if (typeof body.photo === "string" && !body.photo.startsWith("/uploads/")) body.photo = null;
+    return api(`/teachers/${change.id}`, { method: "PATCH", body: JSON.stringify(body) });
   }
   // A course that was just added must reach the database first.
   await courseSettled();
@@ -87,13 +106,7 @@ let pending = 0;
 async function refresh() {
   const list = await fetchTeachers();
   if (pending > 0) return; // a newer change will refresh again
-  // Photos and notes are not saved on the server yet, so keep the ones already on screen.
-  teacherStore.replace(
-    list.map((t) => {
-      const old = getTeachers().find((o) => o.id === t.id);
-      return { ...t, photo: old?.photo, notes: old?.notes ?? "" };
-    })
-  );
+  teacherStore.replace(list);
 }
 
 // Changes are sent one at a time, then the screen is reloaded from the database.

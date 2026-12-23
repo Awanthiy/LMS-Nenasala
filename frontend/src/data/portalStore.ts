@@ -159,6 +159,13 @@ export type PortalChange = { type: "done"; lessonId: number; completed: boolean 
 
 let sync: ((change: PortalChange) => void) | null = null;
 
+// Called with the full list of opened message ids, so the server can keep them.
+let readSync: ((ids: number[]) => void) | null = null;
+
+export function setReadSync(fn: typeof readSync) {
+  readSync = fn;
+}
+
 export function setPortalSync(fn: typeof sync) {
   sync = fn;
 }
@@ -187,6 +194,11 @@ export const portalStore = {
     commit(clone(initial));
   },
 
+  // Replaces the read-messages list (kept on this device).
+  setRead(read: Record<number, number[]>) {
+    commit({ ...state, read });
+  },
+
   // Replaces the finished-lessons list with the one from the server.
   setDone(done: Record<number, number[]>) {
     commit({ ...state, done });
@@ -205,6 +217,12 @@ export const portalStore = {
     const merged = Array.from(new Set([...current, ...ids]));
     if (merged.length === current.length) return;
     commit({ ...state, read: { ...state.read, [studentId]: merged } });
+    try {
+      localStorage.setItem(`lms-read-${studentId}`, JSON.stringify(merged));
+      readSync?.(merged);
+    } catch {
+      // ignore
+    }
   },
 };
 

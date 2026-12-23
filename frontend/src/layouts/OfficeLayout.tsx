@@ -19,7 +19,9 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../hooks/useAuth";
 import logo from "../assets/logo.png";
-import { setCurrentActor } from "../data/studentStore";
+import { CURRENT_MONTH, setCurrentActor, usePaymentLog, useStudents } from "../data/studentStore";
+import { useNotifications } from "../data/notificationStore";
+import { paymentSnapshot, timeAgo } from "../data/dashboardStats";
 import { setActor } from "../data/activityStore";
 
 interface NavItem {
@@ -65,7 +67,7 @@ const mainItems: NavItem[] = [
 type Tone = "green" | "brand" | "rose" | "violet";
 
 interface Notice {
-  id: number;
+  id: string;
   icon: LucideIcon;
   tone: Tone;
   text: string;
@@ -80,12 +82,46 @@ const toneClass: Record<Tone, string> = {
   violet: "bg-violet-50 text-violet-700",
 };
 
-const initialNotices: Notice[] = [
-  { id: 1, icon: Wallet, tone: "rose", text: "5 students have unpaid fees this month", time: "10 min ago", read: false },
-  { id: 2, icon: UserPlus, tone: "brand", text: "New student added: Hansini Rathnayake", time: "Yesterday", read: false },
-  { id: 3, icon: Wallet, tone: "green", text: "Payment recorded for Nethmi Silva", time: "2 hours ago", read: false },
-  { id: 4, icon: BookOpen, tone: "violet", text: "New class created: Science Grade 10", time: "2 days ago", read: true },
-];
+// Built from the real students, payments and admin messages.
+function useOfficeNotices(): Omit<Notice, "read">[] {
+  const students = useStudents();
+  const log = usePaymentLog();
+  const messages = useNotifications();
+  const unpaid = paymentSnapshot(students).unpaid.length;
+  const list: Omit<Notice, "read">[] = [];
+  if (unpaid > 0) {
+    list.push({ id: `unpaid-${CURRENT_MONTH}-${unpaid}`, icon: Wallet, tone: "rose", text: `${unpaid} ${unpaid === 1 ? "student has" : "students have"} unpaid fees`, time: CURRENT_MONTH });
+  }
+  messages
+    .filter((m) => m.sender === "OFFICE")
+    .slice(0, 3)
+    .forEach((m) => list.push({ id: `message-${m.id}`, icon: Bell, tone: "violet", text: `${m.title}: ${m.message}`, time: timeAgo(m.sentAt) }));
+  log.slice(0, 5).forEach((e) =>
+    list.push({
+      id: `payment-${e.id}`,
+      icon: Wallet,
+      tone: e.action === "VOIDED" ? "rose" : "green",
+      text: `${e.action === "VOIDED" ? "Payment voided" : "Payment recorded"} for ${e.studentName} (${e.course}, ${e.month})`,
+      time: timeAgo(e.at),
+    })
+  );
+  [...students]
+    .sort((a, b) => b.id - a.id)
+    .slice(0, 3)
+    .forEach((st) => list.push({ id: `student-${st.id}`, icon: UserPlus, tone: "brand", text: `Student added: ${st.name}`, time: st.joined }));
+  return list;
+}
+
+// Which notices were opened is remembered on this device.
+const READ_KEY = "office-read-notices";
+
+function loadRead(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(READ_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
 
 export default function OfficeLayout() {
   const { user, logout } = useAuth();
@@ -103,7 +139,8 @@ export default function OfficeLayout() {
   }
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
-  const [notices, setNotices] = useState<Notice[]>(initialNotices);
+  const [readIds, setReadIds] = useState<string[]>(loadRead);
+  const notices: Notice[] = useOfficeNotices().map((n) => ({ ...n, read: readIds.includes(n.id) }));
 
   const unread = notices.filter((n) => !n.read).length;
 
@@ -112,12 +149,18 @@ export default function OfficeLayout() {
     setActor(user?.name ?? "Office", "OFFICE");
   }, [user?.name]);
 
-  function markRead(id: number) {
-    setNotices((list) => list.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  function saveRead(ids: string[]) {
+    const next = [...new Set([...readIds, ...ids])].slice(-200);
+    setReadIds(next);
+    localStorage.setItem(READ_KEY, JSON.stringify(next));
+  }
+
+  function markRead(id: string) {
+    saveRead([id]);
   }
 
   function markAllRead() {
-    setNotices((list) => list.map((n) => ({ ...n, read: true })));
+    saveRead(notices.map((n) => n.id));
   }
   const initial =
     user?.name?.charAt(0).toUpperCase() ?? "O";

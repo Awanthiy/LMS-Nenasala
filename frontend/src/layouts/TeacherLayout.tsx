@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Home, BookOpen, ClipboardCheck, Users, Bell, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -24,6 +24,7 @@ interface ApiTeacher {
     status: "ACTIVE" | "INACTIVE";
     createdAt: string;
   };
+  photo?: string | null;
   courses: { id: number; name: string }[];
 }
 
@@ -63,6 +64,7 @@ export default function TeacherLayout() {
           joined: data.user.createdAt.slice(0, 10),
           lastLogin: null,
           notes: "",
+          photo: data.photo ?? undefined,
           classes: data.courses.map((course) => course.name),
         };
 

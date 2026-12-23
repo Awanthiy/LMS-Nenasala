@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import { useStudentContext } from "../../hooks/useStudentContext";
 import { SubjectBanner, themeFor } from "../../components/SubjectArt";
-import { CURRENT_MONTH, fmtDateTime, money } from "../../data/studentStore";
+import { CURRENT_MONTH, fmtDateTime, money, type Student } from "../../data/studentStore";
+import { Modal } from "../../components/Modal";
+import { QuizItem } from "../../components/QuizCard";
+import { useQuizzes, type Quiz } from "../../data/quizStore";
 import { lessonsOf, usePortal, visibleMessages, type Lesson } from "../../data/portalStore";
 import { useNotifications } from "../../data/notificationStore";
 
@@ -98,48 +101,32 @@ type TeacherQuiz = {
   questions: number;
   submitted?: boolean;
   score?: string; // e.g. "8 / 10", only after submitting
+  lessonId?: number; // the lesson page that holds this quiz
 };
 
-// Temporary sample data. Move this to portalStore later so teachers can publish quizzes.
-// Set to true to preview the sample quizzes. false shows the "no quizzes" message.
-const SHOW_SAMPLE_QUIZZES = false;
-
-const allSampleQuizzes: TeacherQuiz[] = [
-  {
-    id: 1,
-    course: "Science",
-    number: 3,
-    title: "Photosynthesis",
-    opensAt: "2026-12-01T08:00:00",
-    closesAt: "2027-12-31T20:00:00",
-    minutes: 20,
-    questions: 10,
-  },
-  {
-    id: 2,
-    course: "Science",
-    number: 4,
-    title: "Plants and water",
-    opensAt: "2027-11-01T08:00:00",
-    closesAt: "2027-11-05T20:00:00",
-    minutes: 15,
-    questions: 8,
-  },
-  {
-    id: 3,
-    course: "Science",
-    number: 2,
-    title: "Living things",
-    opensAt: "2026-10-01T08:00:00",
-    closesAt: "2026-10-10T20:00:00",
-    minutes: 15,
-    questions: 10,
-    submitted: true,
-    score: "8 / 10",
-  },
-];
-
-const sampleQuizzes: TeacherQuiz[] = SHOW_SAMPLE_QUIZZES ? allSampleQuizzes : [];
+// Real quizzes for this subject in the student's grade. A quiz shows as "Submitted" once the student has taken it.
+// Quizzes have no opening or closing time yet, so they are always open.
+function realQuizzes(all: Quiz[], course: string, student: Student): TeacherQuiz[] {
+  return all
+    .filter((q) => q.course === course && q.grade === student.grade && (q.questions.length > 0 || Date.parse(q.opensAt ?? "") > Date.now()))
+    .sort((a, b) => a.id - b.id)
+    .map((q, i) => {
+      const attempt = q.attempts.find((a) => a.studentId === student.id);
+      return {
+        id: q.id,
+        course: q.course,
+        number: i + 1,
+        title: q.title,
+        opensAt: q.opensAt ?? "2000-01-01T00:00:00",
+        closesAt: q.closesAt ?? "2999-12-31T23:59:59",
+        minutes: q.minutes ?? 0,
+        questions: q.questions.length,
+        submitted: Boolean(attempt),
+        score: attempt ? `${attempt.score} / ${attempt.total}` : undefined,
+        lessonId: lessonsOf(course, q.month)[0]?.id,
+      };
+    });
+}
 
 type QuizStatus = "Live" | "Upcoming" | "Submitted" | "Closed";
 
@@ -166,11 +153,13 @@ function formatWhen(iso: string) {
   });
 }
 
-function QuizzesSection({ course }: { course: string }) {
-  const [notice, setNotice] = useState(false);
+function QuizzesSection({ course, student }: { course: string; student: Student }) {
+  const [openId, setOpenId] = useState<number | null>(null);
+  const allQuizzes = useQuizzes();
   const now = Date.now();
 
-  const items = sampleQuizzes
+  const openQuiz = allQuizzes.find((q) => q.id === openId);
+  const items = realQuizzes(allQuizzes, course, student)
     .filter((q) => q.course === course)
     .map((q) => ({ quiz: q, status: quizStatus(q, now) }));
 
@@ -233,7 +222,7 @@ function QuizzesSection({ course }: { course: string }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium">
           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-sky-800">
             <Clock size={13} />
-            {quiz.minutes} min
+            {quiz.minutes > 0 ? `${quiz.minutes} min` : "No time limit"}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-sky-800">
             <FileText size={13} />
@@ -242,13 +231,13 @@ function QuizzesSection({ course }: { course: string }) {
         </div>
 
         <p className="mt-3 text-xs text-slate-600">
-          {status === "Upcoming" ? `Opens ${formatWhen(quiz.opensAt)}` : `Due ${formatWhen(quiz.closesAt)}`}
+          {status === "Upcoming" ? `Opens ${formatWhen(quiz.opensAt)}` : quiz.closesAt.startsWith("2999") ? "Open any time" : `Due ${formatWhen(quiz.closesAt)}`}
         </p>
 
         <div className="mt-3">
           {status === "Live" && (
             <button
-              onClick={() => setNotice(true)}
+              onClick={() => setOpenId(quiz.id)}
               className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700"
             >
               Start quiz
@@ -257,7 +246,7 @@ function QuizzesSection({ course }: { course: string }) {
           )}
           {status === "Submitted" && (
             <button
-              onClick={() => setNotice(true)}
+              onClick={() => setOpenId(quiz.id)}
               className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-100"
             >
               View result{quiz.score ? ` (${quiz.score})` : ""}
@@ -274,10 +263,12 @@ function QuizzesSection({ course }: { course: string }) {
         </div>
       </div>
 
-      {notice && (
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          The quiz page is not connected yet. Add the quiz route and this button will open it.
-        </p>
+      {openQuiz && (
+        <Modal title="Quiz" onClose={() => setOpenId(null)}>
+          <ul className="max-h-[70vh] overflow-y-auto">
+            <QuizItem key={openQuiz.id} quiz={openQuiz} student={student} />
+          </ul>
+        </Modal>
       )}
     </section>
   );
@@ -380,7 +371,7 @@ export default function StudentClassDetail() {
       <AnnouncementsSection course={course} />
 
       {/* Teacher quiz, right below the announcements (one quiz at a time) */}
-      <QuizzesSection course={course} />
+      <QuizzesSection course={course} student={student} />
 
       <div>
         <p className="mb-2 text-sm font-semibold text-slate-700">Pick a month</p>

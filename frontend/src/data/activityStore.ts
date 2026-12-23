@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type ActivityKind = "PAYMENT" | "STUDENT" | "PASSWORD";
 export type ActorRole = "ADMIN" | "OFFICE";
@@ -31,6 +31,15 @@ function load(): ActivityItem[] {
 let items: ActivityItem[] = load();
 let seq = items.reduce((max, x) => Math.max(max, x.id), 0);
 const listeners = new Set<() => void>();
+
+// While a real account is logged in, the server writes the activity itself.
+export type ActivityChange = { type: "read"; id: number } | { type: "readAll" };
+
+let sync: ((change: ActivityChange) => void) | null = null;
+
+export function setActivitySync(fn: typeof sync) {
+  sync = fn;
+}
 
 let actorName = "Unknown";
 let actorRole: ActorRole = "OFFICE";
@@ -79,6 +88,7 @@ export function setActor(name: string, role: ActorRole) {
 export const activityStore = {
   // Office actions arrive as unread so the admin sees them. The admin's own actions are saved as already read.
   add(kind: ActivityKind, text: string, link?: string) {
+    if (sync) return; // the server already saved this action
     seq += 1;
     const item: ActivityItem = {
       id: seq,
@@ -93,11 +103,19 @@ export const activityStore = {
     commit([item, ...items].slice(0, 100));
   },
 
+  // Activity from the server is shown only. It is not copied into localStorage.
+  replace(list: ActivityItem[]) {
+    items = list;
+    emit();
+  },
+
   markRead(id: number) {
+    sync?.({ type: "read", id });
     commit(items.map((x) => (x.id === id ? { ...x, read: true } : x)));
   },
 
   markAllRead() {
+    sync?.({ type: "readAll" });
     commit(items.map((x) => (x.read ? x : { ...x, read: true })));
   },
 };

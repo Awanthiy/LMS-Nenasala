@@ -1,26 +1,61 @@
-﻿import { useState } from "react";
-import { CheckCircle2, ListChecks, RotateCcw, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { CheckCircle2, ListChecks, XCircle } from "lucide-react";
 import type { Student } from "../data/studentStore";
+import { api, TOKEN_KEY } from "../api/client";
 import { quizStore, useQuizzes, type Quiz } from "../data/quizStore";
 
-function QuizItem({ quiz, student }: { quiz: Quiz; student: Student }) {
+export function QuizItem({ quiz, student }: { quiz: Quiz; student: Student }) {
   const mine = quiz.attempts.find((a) => a.studentId === student.id);
   const [taking, setTaking] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answers, setAnswers] = useState<number[]>(() => quiz.questions.map(() => -1));
   const [error, setError] = useState("");
+  const [current, setCurrent] = useState(0);
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(0);
+  const secondsLeft = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
 
-  function start() {
+  useEffect(() => {
+    if (!taking || !deadline) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [taking, deadline]);
+
+  // Submit whatever has been answered when the time runs out.
+  useEffect(() => {
+    if (taking && deadline && now >= deadline) finish();
+  }, [now]);
+
+  const notOpen = Date.parse(quiz.opensAt ?? "") > Date.now();
+  const closed = Date.parse(quiz.closesAt ?? "") < Date.now();
+
+  async function start() {
+    if (notOpen) return window.alert(`This quiz opens ${new Date(quiz.opensAt!).toLocaleString()}.`);
+    if (closed) return window.alert("This quiz is closed.");
+    if (!window.confirm("You have only ONE attempt. If you leave the quiz, you won't be able to do it again. Start now?")) return;
+    try {
+      if (sessionStorage.getItem(TOKEN_KEY)) await api(`/quizzes/${quiz.id}/start`, { method: "POST" });
+    } catch (e) {
+      return window.alert(e instanceof Error ? e.message : "Could not start the quiz.");
+    }
     setAnswers(quiz.questions.map(() => -1));
     setError("");
     setShowAnswers(false);
+    setCurrent(0);
+    setNow(Date.now());
+    setDeadline(quiz.minutes ? Date.now() + quiz.minutes * 60000 : 0);
     setTaking(true);
+  }
+
+  function finish() {
+    quizStore.attempt(quiz.id, student.id, answers);
+    setTaking(false);
   }
 
   function submit() {
     if (answers.includes(-1)) return setError("Please answer every question first.");
-    quizStore.attempt(quiz.id, student.id, answers);
-    setTaking(false);
+    finish();
   }
 
   const percent = mine ? Math.round((mine.score / Math.max(mine.total, 1)) * 100) : 0;
@@ -33,6 +68,12 @@ function QuizItem({ quiz, student }: { quiz: Quiz; student: Student }) {
       </div>
 
       {!taking && !mine && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          One attempt only. If you leave the quiz, you won't be able to do it again.
+        </p>
+      )}
+
+      {!taking && !mine && (
         <button
           onClick={start}
           className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
@@ -42,58 +83,113 @@ function QuizItem({ quiz, student }: { quiz: Quiz; student: Student }) {
         </button>
       )}
 
-      {taking && (
-        <div className="mt-3 space-y-4">
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-          {quiz.questions.map((q, qi) => (
-            <fieldset key={qi}>
-              <legend className="text-sm font-medium">
-                {qi + 1}. {q.text}
-              </legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {q.options.map((o, oi) => (
-                  <label
-                    key={oi}
-                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                      answers[qi] === oi ? "border-brand-500 bg-brand-50 font-medium" : "border-slate-200 hover:border-brand-300"
+      {taking && quiz.questions[current] && createPortal(
+        // Clicks stay inside the quiz, so a popup behind it is not closed by mistake.
+        <div className="fixed inset-0 z-[100] flex flex-col bg-sky-50" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
+          <header className="flex items-center justify-between gap-3 border-b border-sky-200 bg-sky-100 px-4 py-3 sm:px-6">
+            <div className="min-w-0">
+              <h2 className="truncate font-bold text-slate-900">{quiz.title}</h2>
+              <p className="text-xs text-slate-500">
+                {answers.filter((a) => a !== -1).length} of {quiz.questions.length} answered
+              </p>
+            </div>
+            {deadline > 0 && (
+              <p role="timer" className={`ml-auto rounded-lg px-3 py-2 text-sm font-bold tabular-nums ${secondsLeft <= 60 ? "bg-red-100 text-red-700" : "bg-white text-sky-800"}`}>
+                {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+              </p>
+            )}
+            <button
+              onClick={() => window.confirm("If you leave now, your answers are submitted and you can't do this quiz again. Leave?") && finish()}
+              className="rounded-lg border border-sky-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-sky-100"
+            >
+              Exit
+            </button>
+          </header>
+
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <nav aria-label="Questions" className="hidden shrink-0 border-b border-sky-200 bg-white p-4 md:block md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
+              <p className="mb-3 hidden text-xs font-semibold uppercase text-slate-500 md:block">Questions</p>
+              <div className="flex gap-2 overflow-x-auto md:grid md:grid-cols-4">
+                {quiz.questions.map((_, n) => (
+                  <button
+                    key={n}
+                    onClick={() => setCurrent(n)}
+                    aria-current={n === current ? "step" : undefined}
+                    className={`h-10 w-10 shrink-0 rounded-lg border text-sm font-semibold ${
+                      n === current
+                        ? "border-sky-500 bg-sky-500 text-white"
+                        : answers[n] !== -1
+                          ? "border-sky-300 bg-sky-100 text-sky-800"
+                          : "border-sky-200 bg-white text-slate-600 hover:border-sky-400"
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name={`quiz-${quiz.id}-${qi}`}
-                      checked={answers[qi] === oi}
-                      onChange={() => {
-                        setAnswers((rows) => rows.map((r, idx) => (idx === qi ? oi : r)));
-                        setError("");
-                      }}
-                      className="accent-brand-600"
-                    />
-                    {o}
-                  </label>
+                    {n + 1}
+                  </button>
                 ))}
               </div>
-            </fieldset>
-          ))}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={submit}
-              className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-            >
-              Finish quiz
-            </button>
-            <button onClick={() => setTaking(false)} className="text-sm font-medium text-slate-500 hover:underline">
-              Cancel
-            </button>
+            </nav>
+
+            <main className="flex-1 overflow-y-auto p-4 sm:p-8">
+              <div className="mx-auto max-w-2xl">
+                <p className="text-sm font-semibold text-sky-700">
+                  Question {current + 1} of {quiz.questions.length}
+                </p>
+                <p className="mt-2 text-lg font-semibold text-slate-900">{quiz.questions[current].text}</p>
+                <div className="mt-5 space-y-3">
+                  {quiz.questions[current].options.map((o, oi) => (
+                    <label
+                      key={`${current}-${oi}`}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-sm ${
+                        answers[current] === oi ? "border-sky-500 bg-sky-100 font-medium" : "border-sky-200 bg-white hover:border-sky-400"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`quiz-${quiz.id}-${current}`}
+                        checked={answers[current] === oi}
+                        onChange={() => {
+                          setAnswers((rows) => rows.map((r, idx) => (idx === current ? oi : r)));
+                          setError("");
+                        }}
+                        className="accent-sky-500"
+                      />
+                      {o}
+                    </label>
+                  ))}
+                </div>
+                {error && (
+                  <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </main>
           </div>
-        </div>
+
+          <footer className="flex justify-between gap-3 border-t border-sky-200 bg-sky-100 px-4 py-3 sm:px-6">
+            <button
+              onClick={() => setCurrent(current - 1)}
+              disabled={current === 0}
+              className="rounded-xl border border-sky-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-sky-100 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => (current < quiz.questions.length - 1 ? setCurrent(current + 1) : submit())}
+              className="rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-sky-600"
+            >
+              {current < quiz.questions.length - 1 ? "Next" : "Finish quiz"}
+            </button>
+          </footer>
+        </div>,
+        document.body
       )}
 
       {!taking && mine && (
         <div className="mt-3 rounded-xl bg-green-50 p-3 text-green-900">
+          <p role="status" className="mb-2 text-sm">
+            {mine.answers.length > 0 ? "Your quiz has been submitted. You can't do this quiz again." : "You left this quiz, so you can't do it again."}
+          </p>
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <CheckCircle2 size={17} className="shrink-0" />
@@ -107,10 +203,6 @@ function QuizItem({ quiz, student }: { quiz: Quiz; student: Student }) {
           <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold">
             <button onClick={() => setShowAnswers((s) => !s)} className="underline">
               {showAnswers ? "Hide answers" : "See my answers"}
-            </button>
-            <button onClick={start} className="inline-flex items-center gap-1 underline">
-              <RotateCcw size={12} />
-              Try again
             </button>
           </div>
 
@@ -163,7 +255,7 @@ export function QuizCard({ student, course, month }: { student: Student; course:
         <ListChecks size={18} className="text-brand-600" />
         Quiz
       </h2>
-      <p className="text-sm text-slate-500">Pick one answer for each question. You can try again any time.</p>
+      <p className="text-sm text-slate-500">Pick one answer for each question. You have one attempt.</p>
       <ul className="mt-3 space-y-3">
         {list.map((q) => (
           <QuizItem key={q.id} quiz={q} student={student} />

@@ -41,16 +41,20 @@ model User {
   createdAt    DateTime @default(now())
   student      Student?
   teacher      Teacher?
+  lastLoginAt  DateTime?
+  profile      StaffProfile?
 }
 
 model Student {
   quizAttempts          QuizAttempt[]
+  messageReads          MessageRead[]
   id                    Int                    @id @default(autoincrement())
   userId                Int                    @unique
   user                  User                   @relation(fields: [userId], references: [id])
   phone                 String
   grade                 Int
   batch                 String
+  photo                 String?                @db.VarChar(255)
   guardianName          String
   guardianPhone         String
   notes                 String                 @default("") @db.Text
@@ -63,6 +67,8 @@ model Teacher {
   id          Int          @id @default(autoincrement())
   userId      Int          @unique
   user        User         @relation(fields: [userId], references: [id])
+  photo       String?      @db.VarChar(255)
+  notes       String       @default("") @db.Text
   phone       String
   courses     Course[]
   lessons     Lesson[]
@@ -247,6 +253,9 @@ model Quiz {
   title       String
   questions   String        @db.LongText
   createdById Int
+  opensAt     DateTime?
+  closesAt    DateTime?
+  minutes     Int?
   createdAt   DateTime      @default(now())
   attempts    QuizAttempt[]
 
@@ -280,6 +289,7 @@ model Message {
   sender       Sender
   senderName   String
   senderUserId Int
+  reads        MessageRead[]
   sentAt       DateTime @default(now())
 }
 
@@ -293,4 +303,23 @@ model Activity {
   at       DateTime     @default(now())
   read     Boolean      @default(false)
   link     String?
+}
+
+model StaffProfile {
+  userId  Int    @id
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email   String @default("")
+  phone   String @default("")
+  nic     String @default("")
+  address String @default("")
+  photo   String @default("") @db.VarChar(255)
+}
+
+model MessageRead {
+  messageId Int
+  studentId Int
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, studentId])
 }

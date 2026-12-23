@@ -31,6 +31,14 @@ router.get("/", async (_req, res) => {
   sendSuccess(res, await prisma.user.findMany({ where: { role: { in: [...STAFF] } }, select, orderBy: { id: "asc" } }));
 });
 
+// One account with its profile, for the admin's view page. The password is never sent.
+router.get("/:id", async (req, res) => {
+  const id = idOf(req.params.id);
+  await findStaff(id);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: { ...select, lastLoginAt: true, profile: true } });
+  sendSuccess(res, user);
+});
+
 router.post("/", async (req, res) => {
   const body = z
     .object({ name: z.string().trim().min(3), username, role: z.enum(STAFF), password: z.string().min(8).max(64) })

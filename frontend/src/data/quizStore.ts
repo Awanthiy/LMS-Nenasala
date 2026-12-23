@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export interface QuizQuestion {
   text: string;
@@ -22,6 +22,9 @@ export interface Quiz {
   title: string;
   questions: QuizQuestion[];
   attempts: QuizAttempt[];
+  opensAt?: string;
+  closesAt?: string;
+  minutes?: number;
 }
 
 export type QuizInput = Omit<Quiz, "id" | "attempts">;

@@ -149,7 +149,7 @@ async function findEnrollment(studentId: number, course: string) {
 router.patch("/:id", async (req, res) => {
   const { name, status, password, ...details } = schema
     .pick({ name: true, password: true, phone: true, grade: true, guardianName: true, guardianPhone: true })
-    .extend({ status: z.enum(["ACTIVE", "INACTIVE"]), notes: z.string().max(2000) })
+    .extend({ status: z.enum(["ACTIVE", "INACTIVE"]), notes: z.string().max(2000), photo: z.string().max(255).regex(/^\/uploads\/[A-Za-z0-9._-]+$/).nullable() })
     .partial()
     .parse(req.body);
   if (details.notes !== undefined && res.locals.user.role !== "ADMIN") {
@@ -250,7 +250,7 @@ router.post("/:id/void", requireRole("ADMIN"), async (req, res) => {
   sendSuccess(res, null);
 });
 
-router.get("/log", requireRole("ADMIN"), async (_req, res) => {
+router.get("/log", requireRole("ADMIN", "OFFICE"), async (_req, res) => {
   sendSuccess(
     res,
     await prisma.paymentLog.findMany({

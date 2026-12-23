@@ -113,6 +113,9 @@ function LessonForm({
       : []
   );
   const [newAsn, setNewAsn] = useState<AsnRow[]>([]);
+  const [qOpen, setQOpen] = useState("");
+  const [qClose, setQClose] = useState("");
+  const [qMinutes, setQMinutes] = useState("");
   const [newQuiz, setNewQuiz] = useState<QuizDraft | null>(null);
   const [confirmQuiz, setConfirmQuiz] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -288,7 +291,10 @@ function LessonForm({
           qs.push({ text, options: opts, correct });
         }
         if (qs.length === 0) return setError("Quiz: add at least one question.");
-        parsedQuiz = { course, grade, month, title: qTitle, questions: qs };
+        if (qOpen && qClose && new Date(qOpen) >= new Date(qClose)) return setError("Quiz: the closing time must be after the opening time.");
+        if (qMinutes && !(Number.isInteger(Number(qMinutes)) && Number(qMinutes) >= 1 && Number(qMinutes) <= 300)) return setError("Quiz: the time limit must be 1 to 300 minutes.");
+        const iso = (v: string) => (v ? new Date(v).toISOString() : undefined);
+        parsedQuiz = { course, grade, month, title: qTitle, questions: qs, opensAt: iso(qOpen), closesAt: iso(qClose), minutes: qMinutes ? Number(qMinutes) : undefined };
       }
     }
 
@@ -531,6 +537,10 @@ function LessonForm({
                     )}
                   </div>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="text-sm text-slate-600">
+                    Time limit in minutes (optional)
+                    <input type="number" min={1} max={300} value={qMinutes} onChange={(e) => setQMinutes(e.target.value)} className={inputClass} />
+                  </label>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">Deadline</label>
                       <input
@@ -677,6 +687,17 @@ function LessonForm({
                   aria-label="Quiz title"
                   className={inputClass}
                 />
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="text-sm text-slate-600">
+                    Opens (optional)
+                    <input type="datetime-local" value={qOpen} onChange={(e) => setQOpen(e.target.value)} className={inputClass} />
+                  </label>
+                  <label className="text-sm text-slate-600">
+                    Closes (optional)
+                    <input type="datetime-local" value={qClose} onChange={(e) => setQClose(e.target.value)} className={inputClass} />
+                  </label>
+                </div>
 
                 <div className="mt-4 space-y-4">
                   {newQuiz.questions.map((q, qi) => (

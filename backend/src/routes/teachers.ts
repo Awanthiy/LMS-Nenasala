@@ -15,12 +15,13 @@ const PREFIX = "TCH-";
 const phone = z.string().regex(/^0\d{9}$/, "Enter a phone number like 0771234567.");
 const name = z.string().trim().min(3);
 const password = z.string().min(8).max(64);
+const photoUrl = z.string().max(255).regex(/^\/uploads\/[A-Za-z0-9._-]+$/);
 const status = z.enum(["ACTIVE", "INACTIVE"]);
 const idOf = (value: unknown) => z.coerce.number().int().positive().parse(value);
 
 // Never send passwordHash to the browser.
 export const include = {
-  user: { select: { name: true, username: true, status: true, createdAt: true } },
+  user: { select: { name: true, username: true, status: true, createdAt: true, lastLoginAt: true } },
   courses: { select: { id: true, name: true }, orderBy: { id: "asc" as const } },
 };
 
@@ -56,10 +57,10 @@ router.post("/", admin, async (req, res) => {
 });
 
 router.patch("/:id", admin, async (req, res) => {
-  const body = z.object({ name, phone, status }).partial().parse(req.body);
+  const body = z.object({ name, phone, status, notes: z.string().max(2000), photo: photoUrl.nullable() }).partial().parse(req.body);
   await prisma.teacher.update({
     where: { id: idOf(req.params.id) },
-    data: { phone: body.phone, user: { update: { name: body.name, status: body.status } } },
+    data: { phone: body.phone, notes: body.notes, photo: body.photo, user: { update: { name: body.name, status: body.status } } },
   });
   sendSuccess(res, null);
 });

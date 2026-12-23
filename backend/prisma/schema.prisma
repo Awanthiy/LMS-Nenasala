@@ -323,3 +323,10 @@ model MessageRead {
 
   @@id([messageId, studentId])
 }
+
+model StoredFile {
+  name      String   @id @db.VarChar(40)
+  mime      String   @db.VarChar(40)
+  data      Bytes    @db.MediumBlob
+  createdAt DateTime @default(now())
+}

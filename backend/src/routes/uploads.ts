@@ -1,15 +1,13 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import multer from "multer";
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { requireRole } from "../middleware/auth";
 import { AppError } from "../utils/appError";
 import { sendSuccess } from "../utils/apiResponse";
-import { UPLOAD_DIR } from "../utils/files";
+import { prisma } from "../config/prisma";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
 
 // The file type is decided from the file's first bytes, not from its name.
 function detect(b: Buffer): { ext: string; kind: "image" | "pdf" } | null {
@@ -27,10 +25,9 @@ router.post("/", requireRole(), upload.single("file"), async (req, res) => {
   if (!file) throw new AppError("Choose a file to upload.");
   const type = detect(file.buffer);
   if (!type) throw new AppError("Only photos (JPG, PNG, WebP) and PDF files are allowed.");
-
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
   const id = crypto.randomBytes(16).toString("hex");
-  await fs.writeFile(path.join(UPLOAD_DIR, `${id}.${type.ext}`), file.buffer);
+  const mime = type.kind === "pdf" ? "application/pdf" : `image/${type.ext === "jpg" ? "jpeg" : type.ext}`;
+  await prisma.storedFile.create({ data: { name: `${id}.${type.ext}`, mime, data: new Uint8Array(file.buffer) } });
 
   const name = Buffer.from(file.originalname, "latin1").toString("utf8").replace(/[\\/\r\n]/g, "_").slice(0, 200);
   sendSuccess(res, { name, kind: type.kind, url: `/uploads/${id}.${type.ext}`, size: file.size }, "Uploaded", 201);

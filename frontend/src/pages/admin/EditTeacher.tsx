@@ -1,4 +1,4 @@
-﻿import { setMockPassword } from "../../api/auth.api";
+import { setMockPassword } from "../../api/auth.api";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -35,6 +35,7 @@ export default function AdminEditTeacher() {
   function save(data: TeacherDraft, password: string) {
     teacherStore.update(current.id, { name: data.name, phone: data.phone, photo: data.photo } as unknown as Update);
 
+    teacherStore.setGrades(current.id, data.grades);
     data.classes.filter((c) => !current.classes.includes(c)).forEach((c) => teacherStore.assign(current.id, c));
     current.classes.filter((c) => !data.classes.includes(c)).forEach((c) => teacherStore.unassign(current.id, c));
 
@@ -84,6 +85,7 @@ export default function AdminEditTeacher() {
             name: current.name,
             phone: current.phone,
             classes: current.classes,
+            grades: current.grades,
             photo: (current as { photo?: string }).photo,
           }}
           suggestedRegNo={current.regNo}

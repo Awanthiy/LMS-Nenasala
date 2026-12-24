@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { courseNames, todayISO, type Status } from "./studentStore";
 
 export interface Teacher {
+  grades?: number[];
   photo?: string;
   id: number;
   name: string;
@@ -15,6 +16,7 @@ export interface Teacher {
 }
 
 export interface TeacherInput {
+  grades?: number[];
   photo?: string;
   name: string;
   phone: string;
@@ -23,7 +25,7 @@ export interface TeacherInput {
 // While a real account is logged in, every change below is also sent to the server.
 export type TeacherChange =
   | { type: "refresh" }
-  | { type: "edit"; id: number; body: { name?: string; phone?: string; status?: Status; notes?: string; photo?: string | null } }
+  | { type: "edit"; id: number; body: { name?: string; phone?: string; status?: Status; notes?: string; photo?: string | null; grades?: number[] } }
   | { type: "courses"; id: number; classes: string[] };
 
 let sync: ((change: TeacherChange) => void) | null = null;
@@ -145,6 +147,11 @@ export const teacherStore = {
   setStatus(id: number, status: Status) {
     patch(id, (t) => ({ ...t, status }));
     sync?.({ type: "edit", id, body: { status } });
+  },
+
+  setGrades(id: number, grades: number[]) {
+    patch(id, (t) => ({ ...t, grades }));
+    sync?.({ type: "edit", id, body: { grades } });
   },
 
   // Notes are private to the admin and are saved in the database.

@@ -17,6 +17,7 @@ const name = z.string().trim().min(3);
 const password = z.string().min(8).max(64);
 const photoUrl = z.string().max(255).regex(/^\/uploads\/[A-Za-z0-9._-]+$/);
 const status = z.enum(["ACTIVE", "INACTIVE"]);
+const grades = z.array(z.number().int().min(6).max(13)).min(1);
 const idOf = (value: unknown) => z.coerce.number().int().positive().parse(value);
 
 // Never send passwordHash to the browser.
@@ -37,7 +38,7 @@ router.get("/", requireRole("ADMIN", "OFFICE"), async (_req, res) => {
 
 router.post("/", admin, async (req, res) => {
   const body = z
-    .object({ name, phone, password, courseIds: z.array(z.number().int()).default([]) })
+    .object({ name, phone, password, grades: grades.optional(), courseIds: z.array(z.number().int()).default([]) })
     .parse(req.body);
   const ids = [...new Set(body.courseIds)];
   await checkCourses(ids);
@@ -48,6 +49,7 @@ router.post("/", admin, async (req, res) => {
   const teacher = await prisma.teacher.create({
     data: {
       phone: body.phone,
+      grades: body.grades?.join(",") ?? "",
       courses: { connect: ids.map((id) => ({ id })) },
       user: { create: { name: body.name, username, role: "TEACHER", passwordHash: await bcrypt.hash(body.password, 12) } },
     },
@@ -57,10 +59,10 @@ router.post("/", admin, async (req, res) => {
 });
 
 router.patch("/:id", admin, async (req, res) => {
-  const body = z.object({ name, phone, status, notes: z.string().max(2000), photo: photoUrl.nullable() }).partial().parse(req.body);
+  const body = z.object({ name, phone, grades, status, notes: z.string().max(2000), photo: photoUrl.nullable() }).partial().parse(req.body);
   await prisma.teacher.update({
     where: { id: idOf(req.params.id) },
-    data: { phone: body.phone, notes: body.notes, photo: body.photo, user: { update: { name: body.name, status: body.status } } },
+    data: { grades: body.grades?.join(","), phone: body.phone, notes: body.notes, photo: body.photo, user: { update: { name: body.name, status: body.status } } },
   });
   sendSuccess(res, null);
 });

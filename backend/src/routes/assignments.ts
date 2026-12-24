@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { checkGrade } from "../utils/access";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
@@ -27,7 +28,7 @@ const fileSchema = z.object({
 
 const createSchema = z.object({
   course: z.string().trim().min(1).max(100),
-  grade: z.number().int().min(6).max(11),
+  grade: z.number().int().min(6).max(13),
   month: z.string().trim().min(3).max(30),
   title: z.string().trim().min(2).max(200),
   instructions: z.string().trim().min(1).max(10000),
@@ -117,7 +118,7 @@ router.get("/", requireRole("ADMIN", "OFFICE", "TEACHER"), async (_req, res) => 
 });
 
 // Create an assignment for a course assigned to the logged-in teacher.
-router.post("/", requireRole("TEACHER"), async (req, res) => {
+router.post("/", requireRole("TEACHER"), checkGrade, async (req, res) => {
   const body = createSchema.parse(req.body);
   const teacher = await getTeacher(res.locals.user.id);
   const course = await checkTeacherCourse(teacher.id, body.course);
@@ -292,7 +293,7 @@ router.patch("/:id/submissions/:submissionId", requireRole("ADMIN", "OFFICE", "T
 });
 
 // Only the teacher who created the assignment can edit or delete it.
-router.patch("/:id", requireRole("TEACHER"), async (req, res) => {
+router.patch("/:id", requireRole("TEACHER"), checkGrade, async (req, res) => {
   const id = idOf(req.params.id);
   const teacher = await getTeacher(res.locals.user.id);
   const current = await prisma.assignment.findUnique({ where: { id } });

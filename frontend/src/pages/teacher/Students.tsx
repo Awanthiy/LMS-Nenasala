@@ -1,7 +1,8 @@
-﻿import { useMemo, useState } from "react";
+import { useMyGrades } from "../../hooks/useMyGrades";
+import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { GRADES, useStudents } from "../../data/studentStore";
+import { useStudents } from "../../data/studentStore";
 import { StudentProgress } from "../../components/StudentProgress";
 
 function Pill({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
@@ -30,6 +31,7 @@ function Pill({ label, count, active, onClick }: { label: string; count: number;
 
 export default function TeacherStudents() {
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const students = useStudents();
 
   const [grade, setGrade] = useState<number | "ALL">("ALL");

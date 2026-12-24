@@ -1,12 +1,13 @@
-﻿import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Camera, Check, Copy, Eye, EyeOff, Hash, KeyRound, Phone, RefreshCw, User, type LucideIcon } from "lucide-react";
-import { courseNames } from "../data/studentStore";
+import { GRADES, courseNames } from "../data/studentStore";
 
 export interface TeacherDraft {
   regNo: string;
   name: string;
   phone: string;
   classes: string[];
+  grades: number[];
   photo?: string;
 }
 
@@ -94,6 +95,7 @@ export default function AdvancedTeacherForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [selected, setSelected] = useState<string[]>(initial?.classes ?? []);
+  const [gradeList, setGradeList] = useState<number[]>(initial?.grades ?? []);
   const [photo, setPhoto] = useState(initial?.photo ?? "");
   const [changePassword, setChangePassword] = useState(false);
   const [password, setPassword] = useState(() => (editing ? "" : generatePassword()));
@@ -154,13 +156,14 @@ export default function AdvancedTeacherForm({
     if (name.trim().length < 3) next.name = "Enter the full name (at least 3 characters).";
     if (!/^0\d{9}$/.test(phone.replace(/\s+/g, ""))) next.phone = "Enter a 10 digit phone number, like 0771234567.";
     if (selected.length === 0) next.classes = "Choose at least one class.";
+    if (gradeList.length === 0) next.grades = "Choose at least one grade.";
     if (askPassword && password.length < 8) next.password = "The password must be at least 8 characters.";
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     onSave(
-      { regNo: cleanRegNo, name: name.trim(), phone: phone.replace(/\s+/g, ""), classes: selected, photo: photo || undefined },
+      { regNo: cleanRegNo, name: name.trim(), phone: phone.replace(/\s+/g, ""), classes: selected, grades: gradeList, photo: photo || undefined },
       askPassword ? password : ""
     );
   }
@@ -309,6 +312,25 @@ export default function AdvancedTeacherForm({
               {errors.classes}
             </p>
           )}
+        </Card>
+        <Card title="Grades" hint="Choose the grades this teacher will teach.">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setGradeList(gradeList.length === GRADES.length ? [] : [...GRADES]); clear("grades"); }}
+              className="rounded-lg border border-brand-400 px-4 py-2 text-sm font-semibold text-brand-700">
+              All grades
+            </button>
+            {GRADES.map((g) => {
+              const on = gradeList.includes(g);
+              return (
+                <button type="button" key={g} aria-pressed={on}
+                  onClick={() => { setGradeList(on ? gradeList.filter((x) => x !== g) : [...gradeList, g].sort((a, b) => a - b)); clear("grades"); }}
+                  className={`rounded-lg border px-4 py-2 text-sm font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>
+                  Grade {g}
+                </button>
+              );
+            })}
+          </div>
+          {errors.grades && <p role="alert" className="mt-3 text-xs font-medium text-rose-600">{errors.grades}</p>}
         </Card>
       </div>
 

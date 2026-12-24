@@ -74,7 +74,7 @@ const schema = z.object({
   name: z.string().trim().min(3),
   password: z.string().min(6).max(64),
   phone,
-  grade: z.number().int().min(6).max(11),
+  grade: z.number().int().min(6).max(13),
   guardianName: z.string().trim().min(3),
   guardianPhone: phone,
   courseIds: z.array(z.number().int()).min(1),

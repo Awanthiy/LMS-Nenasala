@@ -1,13 +1,15 @@
-﻿import { useState } from "react";
+import { useMyGrades } from "../../hooks/useMyGrades";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, FileText, Pencil, PlayCircle, Plus, Trash2 } from "lucide-react";
 import { SubjectArt, themeFor } from "../../components/SubjectArt";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { CURRENT_MONTH, GRADES, MONTHS, useStudents } from "../../data/studentStore";
+import { CURRENT_MONTH, MONTHS, useStudents } from "../../data/studentStore";
 import { teacherLessonStore, useTeacherLessons } from "../../data/teacherLessonStore";
 
 export default function TeacherLessons() {
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const all = useTeacherLessons();
   const students = useStudents();
   const [params, setParams] = useSearchParams();

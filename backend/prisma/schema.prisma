@@ -64,6 +64,7 @@ model Student {
 }
 
 model Teacher {
+  grades      String       @default("") @db.VarChar(40)
   id          Int          @id @default(autoincrement())
   userId      Int          @unique
   user        User         @relation(fields: [userId], references: [id])

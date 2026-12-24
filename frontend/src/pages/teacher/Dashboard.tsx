@@ -1,8 +1,9 @@
-﻿import { useState } from "react";
+import { useMyGrades } from "../../hooks/useMyGrades";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, CalendarDays, FilePenLine, Megaphone, Plus, Send, Users } from "lucide-react";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { GRADES, fmtDateTime, useStudents } from "../../data/studentStore";
+import { fmtDateTime, useStudents } from "../../data/studentStore";
 import { useNotifications } from "../../data/notificationStore";
 import { useTeacherLessons } from "../../data/teacherLessonStore";
 import { useAssignments } from "../../data/assignmentStore";
@@ -45,6 +46,7 @@ function HeroArt() {
 
 export default function TeacherDashboard() {
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const students = useStudents();
   const all = useTeacherLessons();
   const assignments = useAssignments();

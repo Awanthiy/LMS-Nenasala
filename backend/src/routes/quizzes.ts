@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { checkGrade } from "../utils/access";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
@@ -22,7 +23,7 @@ const question = z
   .refine((q) => q.correct < q.options.length, "The correct answer must be one of the options.");
 const schema = z.object({
   course: z.string().min(1),
-  grade: z.number().int().min(6).max(11),
+  grade: z.number().int().min(6).max(13),
   month: z.string().trim().refine((v) => monthNameDate(v) !== null, "Month must look like March 2027."),
   title: z.string().trim().min(3).max(120),
   questions: z.array(question).min(1).max(50),
@@ -92,7 +93,7 @@ router.get("/", async (_req, res) => {
   sendSuccess(res, rows.map((q) => shape(q, false)));
 });
 
-router.post("/", teacherOnly, async (req, res) => {
+router.post("/", teacherOnly, checkGrade, async (req, res) => {
   const body = schema.parse(req.body);
   const course = await courseByName(body.course, res.locals.user);
   const quiz = await prisma.quiz.create({

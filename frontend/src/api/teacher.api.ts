@@ -1,9 +1,9 @@
-﻿import { api, TOKEN_KEY } from "./client";
+import { api, TOKEN_KEY } from "./client";
 import { setMockPassword } from "./auth.api";
 import { courseSettled } from "./course.api";
 import { upload } from "./coursework.api";
 import { getCourses } from "../data/courseStore";
-import type { Status } from "../data/studentStore";
+import { GRADES, type Status } from "../data/studentStore";
 import {
   setTeacherSync,
   teacherStore,
@@ -18,6 +18,7 @@ interface ApiTeacher {
   phone: string;
   photo?: string | null;
   notes?: string;
+  grades?: string;
   user: { name: string; username: string; status: Status; createdAt: string; lastLoginAt?: string | null };
   courses: { id: number; name: string }[];
 }
@@ -34,6 +35,7 @@ function toTeacher(t: ApiTeacher): Teacher {
     notes: t.notes ?? "",
     photo: t.photo ?? undefined,
     classes: t.courses.map((c) => c.name),
+    grades: t.grades ? t.grades.split(",").map(Number) : [...GRADES],
   };
 }
 
@@ -71,6 +73,7 @@ export async function createTeacher(input: TeacherInput, classes: string[], pass
       phone: input.phone.replace(/\s+/g, ""),
       password,
       courseIds: courseIds(classes),
+      grades: input.grades,
     }),
   });
 

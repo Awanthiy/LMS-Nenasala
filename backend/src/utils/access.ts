@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RequestHandler } from "express";
 import { prisma } from "../config/prisma";
 import { AppError } from "./appError";
 
@@ -47,3 +48,13 @@ export async function studentContext(userId: number) {
     isPaid: (courseId: number, month: Date) => paid.has(`${courseId}|${monthOf(month)}`),
   };
 }
+export const checkGrade: RequestHandler = async (req, res, next) => {
+  const grade = req.body?.grade;
+  if (grade !== undefined) {
+    const teacher = await prisma.teacher.findUnique({ where: { userId: res.locals.user.id }, select: { grades: true } });
+    if (teacher?.grades && !teacher.grades.split(",").includes(String(grade))) {
+      throw new AppError("You do not teach this grade.", 403);
+    }
+  }
+  next();
+};

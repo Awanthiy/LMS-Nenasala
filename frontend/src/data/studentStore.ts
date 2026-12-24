@@ -120,7 +120,7 @@ export const MONTHS = Array.from({ length: lastIndex - startIndex + 1 }, (_, i) 
 export const CURRENT_MONTH = labelOf(thisIndex);
 export const NEXT_MONTH = labelOf(thisIndex + 1);
 
-export const GRADES = [6, 7, 8, 9, 10, 11];
+export const GRADES: number[] = [6, 7, 8, 9, 10, 11, 12, 13];
 
 // Sample grades. Real grades will come from the API later.
 const GRADE_BY_ID: Record<number, number> = { 1: 8, 2: 8, 3: 9, 4: 7, 5: 10, 6: 6, 7: 9, 8: 11 };

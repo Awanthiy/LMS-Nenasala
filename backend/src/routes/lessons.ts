@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+import { Router } from "express";
+import { checkGrade } from "../utils/access";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
@@ -26,7 +27,7 @@ const noteSchema = z.object({
 
 const lessonSchema = z.object({
   course: z.string().trim().min(1).max(100),
-  grade: z.number().int().min(6).max(11),
+  grade: z.number().int().min(6).max(13),
   month: z.string().trim().min(3).max(30),
   title: z.string().trim().min(2).max(200),
   intro: z.string().max(10000).default(""),
@@ -126,7 +127,7 @@ router.get("/", requireRole("ADMIN", "OFFICE", "TEACHER"), async (_req, res) => 
 });
 
 // A teacher can create lessons only for courses assigned to them.
-router.post("/", requireRole("TEACHER"), async (req, res) => {
+router.post("/", requireRole("TEACHER"), checkGrade, async (req, res) => {
   const body = lessonSchema.parse(req.body);
   const teacher = await getTeacher(res.locals.user.id);
   const course = await checkTeacherCourse(teacher.id, body.course);
@@ -156,7 +157,7 @@ router.post("/", requireRole("TEACHER"), async (req, res) => {
 });
 
 // A teacher can edit only their own lessons.
-router.patch("/:id", requireRole("TEACHER"), async (req, res) => {
+router.patch("/:id", requireRole("TEACHER"), checkGrade, async (req, res) => {
   const id = idOf(req.params.id);
   const body = lessonSchema.partial().refine(
     (value) => Object.keys(value).length > 0,

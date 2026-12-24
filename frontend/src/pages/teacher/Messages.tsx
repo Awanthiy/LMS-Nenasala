@@ -1,9 +1,10 @@
-﻿import { useMemo, useState, type FormEvent } from "react";
+import { useMyGrades } from "../../hooks/useMyGrades";
+import { useMemo, useState, type FormEvent } from "react";
 import { CheckCircle2, Search, Send, Trash2, Users, X } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { inputClass } from "../../components/StudentParts";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { GRADES, fmtDateTime, useStudents } from "../../data/studentStore";
+import { fmtDateTime, useStudents } from "../../data/studentStore";
 import { notificationStore, useNotifications } from "../../data/notificationStore";
 
 const MAX_LENGTH = 500;
@@ -50,6 +51,7 @@ function gradeLabel(g: string | number) {
 
 export default function TeacherMessages() {
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const students = useStudents();
   const messages = useNotifications();
 

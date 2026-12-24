@@ -1,10 +1,11 @@
-import { useState, type ChangeEvent } from "react";
+import { useMyGrades } from "../../hooks/useMyGrades";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, ClipboardList, FileText, ListChecks, Plus, Upload, X } from "lucide-react";
 import { YouTubePlayer } from "../../components/YouTubePlayer";
 import { inputClass } from "../../components/StudentParts";
 import { useTeacherContext } from "../../hooks/useTeacherContext";
-import { CURRENT_MONTH, GRADES, MONTHS, fmtDate, todayISO } from "../../data/studentStore";
+import { CURRENT_MONTH, MONTHS, fmtDate, todayISO } from "../../data/studentStore";
 import type { LessonNote, LessonVideo } from "../../data/portalStore";
 import { teacherLessonStore, useTeacherLessons, type TeacherLesson } from "../../data/teacherLessonStore";
 import { assignmentStore, useAssignments, type AssignmentInput } from "../../data/assignmentStore";
@@ -86,10 +87,14 @@ function LessonForm({
 }) {
   const navigate = useNavigate();
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const allAssignments = useAssignments();
   const allQuizzes = useQuizzes();
 
   const [grade, setGrade] = useState<number>(editing?.grade ?? defaultGrade);
+  useEffect(() => {
+    if (!GRADES.includes(grade)) setGrade(GRADES[0]);
+  }, [GRADES, grade]);
   const [month, setMonth] = useState(editing?.month ?? defaultMonth);
   const [title, setTitle] = useState(editing?.title ?? "");
   const [intro, setIntro] = useState(editing?.intro ?? "");
@@ -967,6 +972,7 @@ function LessonForm({
 
 export default function TeacherLessonEditor() {
   const teacher = useTeacherContext();
+  const GRADES = useMyGrades();
   const { course = "", id } = useParams();
   const [params] = useSearchParams();
   const all = useTeacherLessons();

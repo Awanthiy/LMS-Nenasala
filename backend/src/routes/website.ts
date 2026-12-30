@@ -1,3 +1,4 @@
+import { raw as rawBody } from "express";
 import { uploadUrl } from "../utils/files";
 import { Router } from "express";
 import { z } from "zod";
@@ -84,6 +85,81 @@ router.put("/events/:id", admin, async (req, res) => {
 
 router.delete("/events/:id", admin, async (req, res) => {
   await prisma.webEvent.delete({ where: { id: Number(req.params.id) } });
+  sendSuccess(res, null);
+});
+
+const contact = z.object({
+  name: text(100),
+  email: z.email().max(150),
+  phone: z.string().trim().max(20).default(""),
+  subject: text(150),
+  message: text(2000),
+});
+
+router.post("/messages", async (req, res) => {
+  const body = contact.parse(req.body);
+  const recent = await prisma.webMessage.count({ where: { createdAt: { gt: new Date(Date.now() - 10 * 60 * 1000) } } });
+  if (recent >= 50) throw new AppError("Too many requests. Please try again later.", 429);
+  await prisma.webMessage.create({ data: body });
+  sendSuccess(res, null);
+});
+
+router.get("/messages", admin, async (_req, res) => {
+  sendSuccess(res, await prisma.webMessage.findMany({ orderBy: { id: "desc" }, take: 200 }));
+});
+
+router.delete("/messages/:id", admin, async (req, res) => {
+  await prisma.webMessage.delete({ where: { id: Number(req.params.id) } });
+  sendSuccess(res, null);
+});
+
+const application = z.object({
+  job: text(150),
+  name: text(100),
+  phone: text(20),
+  email: z.union([z.literal(""), z.email().max(150)]).default(""),
+  address: text(255),
+  education: text(2000),
+  experience: z.string().trim().max(2000).default(""),
+});
+
+router.post("/applications", rawBody({ type: "multipart/form-data", limit: "3mb" }), async (req, res) => {
+  const form = await new Response(req.body, { headers: { "Content-Type": req.headers["content-type"] ?? "" } }).formData();
+  const body = application.parse(Object.fromEntries([...form].filter(([, v]) => typeof v === "string")));
+  const recent = await prisma.webApplication.count({ where: { createdAt: { gt: new Date(Date.now() - 10 * 60 * 1000) } } });
+  if (recent >= 50) throw new AppError("Too many requests. Please try again later.", 429);
+
+  const file = form.get("cv");
+  let cvData: Uint8Array<ArrayBuffer> | null = null;
+  if (file && typeof file !== "string" && file.size > 0) {
+    cvData = new Uint8Array(await file.arrayBuffer());
+    if (file.size > 2 * 1024 * 1024 || Buffer.from(cvData.subarray(0, 5)).toString() !== "%PDF-") {
+      throw new AppError("CV must be a PDF under 2 MB.", 400);
+    }
+  }
+  await prisma.webApplication.create({ data: { ...body, cvData, cvSize: cvData?.length ?? 0 } });
+  sendSuccess(res, null);
+});
+
+router.get("/applications", admin, async (_req, res) => {
+  const items = await prisma.webApplication.findMany({
+    orderBy: { id: "desc" },
+    take: 200,
+    select: { id: true, job: true, name: true, phone: true, email: true, address: true, education: true, experience: true, createdAt: true, cvSize: true },
+  });
+  sendSuccess(res, items);
+});
+
+router.get("/applications/:id/cv", admin, async (req, res) => {
+  const item = await prisma.webApplication.findUnique({ where: { id: Number(req.params.id) }, select: { cvData: true } });
+  if (!item?.cvData) throw new AppError("CV not found.", 404);
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", "attachment");
+  res.send(Buffer.from(item.cvData));
+});
+
+router.delete("/applications/:id", admin, async (req, res) => {
+  await prisma.webApplication.delete({ where: { id: Number(req.params.id) } });
   sendSuccess(res, null);
 });
 

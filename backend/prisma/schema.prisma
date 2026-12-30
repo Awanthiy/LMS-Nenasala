@@ -359,3 +359,27 @@ model WebEvent {
   text     String    @db.Text
   photo    String    @db.VarChar(255)
 }
+
+model WebMessage {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  email     String   @db.VarChar(150)
+  phone     String   @db.VarChar(20)
+  subject   String   @db.VarChar(150)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model WebApplication {
+  cvData     Bytes?   @db.MediumBlob
+  cvSize     Int      @default(0)
+  id         Int      @id @default(autoincrement())
+  job        String   @db.VarChar(150)
+  name       String   @db.VarChar(100)
+  phone      String   @db.VarChar(20)
+  email      String   @db.VarChar(150)
+  address    String   @db.VarChar(255)
+  education  String   @db.Text
+  experience String   @db.Text
+  createdAt  DateTime @default(now())
+}

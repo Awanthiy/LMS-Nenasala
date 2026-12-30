@@ -1,3 +1,5 @@
+import WebsiteApplications from "./WebsiteApplications";
+import WebsiteMessages from "./WebsiteMessages";
 import WebsiteEvents from "./WebsiteEvents";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
@@ -10,7 +12,7 @@ const input = "h-10 rounded-lg border border-slate-200 px-3 text-sm";
 const cell = "border-b border-slate-100 px-4 py-3 text-left align-top";
 
 export default function Website() {
-  const [tab, setTab] = useState<"reg" | "vac" | "ev">("reg");
+  const [tab, setTab] = useState<"reg" | "vac" | "ev" | "msg" | "app">("reg");
   const [regs, setRegs] = useState<Registration[]>([]);
   const [jobs, setJobs] = useState<Vacancy[]>([]);
   const [edit, setEdit] = useState<Vacancy | null>(null);
@@ -55,7 +57,7 @@ export default function Website() {
   return (
     <div className="space-y-5">
       <div className="flex gap-2">
-        {([["reg", `Registrations (${regs.length})`], ["vac", "Vacancies"], ["ev", "Events & News"]] as const).map(([key, label]) => (
+        {([["reg", `Registrations (${regs.length})`], ["vac", "Vacancies"], ["ev", "Events & News"], ["msg", "Messages"], ["app", "Applications"]] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === key ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"}`}>
             {label}
           </button>
@@ -63,7 +65,7 @@ export default function Website() {
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
 
-      {tab === "ev" ? <WebsiteEvents /> : tab === "reg" ? (
+      {tab === "app" ? <WebsiteApplications /> : tab === "msg" ? <WebsiteMessages /> : tab === "ev" ? <WebsiteEvents /> : tab === "reg" ? (
         <div className={card}>
           <table className="w-full text-sm">
             <thead><tr>{["Date", "Name", "Phone", "Course", "Message"].map((h) => <th key={h} className={cell}>{h}</th>)}</tr></thead>

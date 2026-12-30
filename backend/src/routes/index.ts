@@ -1,3 +1,4 @@
+import website from "./website";
 import { Router } from "express";
 import auth from "./auth";
 import me from "./me";
@@ -33,5 +34,7 @@ router.use("/quizzes", quizzes);
 router.use("/messages", messages);
 router.use("/activity", activity);
 router.use("/uploads", uploads);
+
+router.use("/website", website);
 
 export default router;

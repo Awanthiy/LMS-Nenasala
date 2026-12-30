@@ -1,0 +1,11 @@
+CREATE TABLE `WebEvent` (
+  `id` INTEGER NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(150) NOT NULL,
+  `category` VARCHAR(50) NOT NULL,
+  `date` DATE NULL,
+  `time` VARCHAR(50) NOT NULL,
+  `venue` VARCHAR(150) NOT NULL,
+  `text` TEXT NOT NULL,
+  `photo` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

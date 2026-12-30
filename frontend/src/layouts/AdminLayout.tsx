@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { NavLink, Outlet, Link, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -16,6 +16,7 @@ import {
   ChevronDown,
   UserCog,
   History,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -39,6 +40,7 @@ const mainItems: NavItem[] = [
   { to: "/admin/payments", label: "Payments", icon: Wallet, end: true },
   { to: "/admin/payments/log", label: "Payment log", icon: History },
   { to: "/admin/notifications", label: "Notifications", icon: Bell },
+  { to: "/admin/website", label: "Website", icon: Globe },
 ];
 
 const systemItems: NavItem[] = [

@@ -1,4 +1,5 @@
-﻿import OfficeSettings from "./pages/office/OfficeSettings";
+import AdminWebsite from "./pages/admin/Website";
+import OfficeSettings from "./pages/office/OfficeSettings";
 import OfficeAddStudent from "./pages/office/OfficeAddStudent";
 import OfficeClassDetail from "./pages/office/OfficeClassDetail";
 import OfficeEditStudent from "./pages/office/EditStudent";
@@ -104,6 +105,7 @@ export default function App() {
         <Route path="users" element={<AdminUsers />} />
         <Route path="users/new" element={<AdminAddUser />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="website" element={<AdminWebsite />} />
       </Route>
 
 

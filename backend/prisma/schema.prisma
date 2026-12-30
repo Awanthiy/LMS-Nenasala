@@ -331,3 +331,31 @@ model StoredFile {
   data      Bytes    @db.MediumBlob
   createdAt DateTime @default(now())
 }
+
+model WebRegistration {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  phone     String   @db.VarChar(20)
+  course    String   @db.VarChar(100)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Vacancy {
+  id      Int      @id @default(autoincrement())
+  title   String   @db.VarChar(150)
+  company String   @db.VarChar(150)
+  place   String   @db.VarChar(100)
+  closing DateTime @db.Date
+}
+
+model WebEvent {
+  id       Int       @id @default(autoincrement())
+  title    String    @db.VarChar(150)
+  category String    @db.VarChar(50)
+  date     DateTime? @db.Date
+  time     String    @db.VarChar(50)
+  venue    String    @db.VarChar(150)
+  text     String    @db.Text
+  photo    String    @db.VarChar(255)
+}
